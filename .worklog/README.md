@@ -52,7 +52,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Go.
 - **Why:** it is a small language, so I can learn enough of it in the time. The formatter and the code checker come with it, which helps me write it the Go way. The HTTP server and the test tools are in the standard library, so there is no framework to learn. Timeouts and errors are written out in the code, which fits the scored part about a failing LLM call. Trade-offs: no classes, repeated error checks, and a real risk that I write TypeScript in Go.
 - **Agent's role:** I asked the agent to compare the three stacks for my case. It recommended Go, and I agreed after reading the trade-offs. The agent guide (`AGENTS.md`) now has a rule against TypeScript habits in Go.
-- **Commits:** added in the next commit
+- **Commits:** `e1bac00`
 - **Looking back:** answered at the end
 
 ### D2. Group the Go code by job, and use the standard-library router
@@ -64,6 +64,18 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `cmd/server` plus `internal/` packages by job: `skillgraph`, `catalog`, `learning` (the rules), `coach`, `sqlite`, `httpapi`. Files inside a package are named by feature. Routing uses the standard library.
 - **Why:** this is the layout in Go's own guide, and the compiler keeps `internal/` private. The rules package imports none of the others, so it can be tested alone. The standard router matches methods and path parts since Go 1.22, which is enough for about 20 routes. I did not take feature folders because the features change each other (profile, then path, then progress), and Go does not compile two packages that import each other. Trade-off: one feature is spread over three packages.
 - **Agent's role:** I asked the agent to research layouts that are popular in Go and to recommend one. Its first explanations were too abstract for me, so I made it explain again with pictures and a walk-through until I could follow one request from start to end. Then I challenged it: my React code is grouped by feature, so why not here? It compared both, and I decided to keep packages by job.
+- **Commits:** `e1bac00`
+- **Looking back:** answered at the end
+
+### D3. Write a small catalog by hand for what the skill graph lacks
+
+- **When:** day 2
+- **Area:** data
+- **Context:** the given skill graph has only an id, a name and a parent for each skill. A learning path also needs an order, stages, what to learn, and a way to tell that a step is done.
+- **Options considered:** let the LLM write the module content when it is asked for; use only the parent links of the graph; write a catalog file by hand for the common skills and give every other skill a general module.
+- **Choice:** a hand-written `catalog.json` that is built into the binary: 8 goal templates and 21 modules. It uses skill names, not ids, so people can read it. Every other skill gets a general module made from its name. A parent in the graph becomes a "learn this first" link, except for group labels such as DevOps.
+- **Why:** the path must work with no AI at all, because the failing LLM call is scored and a judge may run the service without a key. Fixed content is also easy to test. Trade-offs: the 79 skills without an entry get thin content, and the catalog is one opinion, not a standard.
+- **Agent's role:** the agent proposed the file format and drafted the entries. The checks sit on each module because I had told it earlier that progress belongs to the module, not to a page of its own. The loader checks every name against the graph and refuses loops in the order, so a typo fails the tests.
 - **Commits:** added in the next commit
 - **Looking back:** answered at the end
 

@@ -14,6 +14,7 @@ Built for the "Go beyond your stack" hackathon.
 Work in progress.
 
 - [x] Skill graph loader (`internal/skillgraph`)
+- [x] Catalog of goal templates and module content (`internal/catalog`)
 - [ ] Rules: profile, gap, path, progress
 - [ ] HTTP API and storage
 - [ ] AI coach with a fallback

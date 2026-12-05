@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"slices"
 	"strings"
 )
@@ -33,12 +34,23 @@ func (s Skill) IsRoot() bool { return s.ParentID == 0 }
 type Graph struct {
 	skills   []Skill // in file order
 	byID     map[ID]Skill
-	children map[ID][]ID // in file order
+	byName   map[string]ID // key is the lower-case name
+	children map[ID][]ID   // in file order
+}
+
+// Load reads the skill graph from a file. See Parse for the checks it runs.
+func Load(path string) (*Graph, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("skillgraph: %w", err)
+	}
+	defer f.Close()
+	return Parse(f)
 }
 
 // Parse reads a JSON array of skills and checks that it is a valid set of
-// trees: ids are positive and unique, names are not empty, every parent
-// exists and no skill is its own ancestor.
+// trees: ids are positive and unique, names are not empty and unique, every
+// parent exists and no skill is its own ancestor.
 func Parse(r io.Reader) (*Graph, error) {
 	var skills []Skill
 	if err := json.NewDecoder(r).Decode(&skills); err != nil {
@@ -48,19 +60,25 @@ func Parse(r io.Reader) (*Graph, error) {
 	g := &Graph{
 		skills:   skills,
 		byID:     make(map[ID]Skill, len(skills)),
+		byName:   make(map[string]ID, len(skills)),
 		children: make(map[ID][]ID),
 	}
 	for _, s := range skills {
 		if s.ID <= 0 {
 			return nil, fmt.Errorf("skillgraph: skill %q: id %d must be positive", s.Name, s.ID)
 		}
-		if strings.TrimSpace(s.Name) == "" {
+		key := nameKey(s.Name)
+		if key == "" {
 			return nil, fmt.Errorf("skillgraph: skill %d has no name", s.ID)
 		}
 		if _, ok := g.byID[s.ID]; ok {
 			return nil, fmt.Errorf("skillgraph: duplicate skill id %d", s.ID)
 		}
+		if other, ok := g.byName[key]; ok {
+			return nil, fmt.Errorf("skillgraph: skills %d and %d share the name %q", other, s.ID, s.Name)
+		}
 		g.byID[s.ID] = s
+		g.byName[key] = s.ID
 	}
 
 	// Second pass, because a parent may come later in the file than its child.
@@ -105,6 +123,21 @@ func (g *Graph) All() []Skill { return slices.Clone(g.skills) }
 func (g *Graph) Skill(id ID) (Skill, bool) {
 	s, ok := g.byID[id]
 	return s, ok
+}
+
+// ByName returns the skill with the given name, ignoring case and outer
+// spaces. The second result is false if there is none.
+func (g *Graph) ByName(name string) (Skill, bool) {
+	id, ok := g.byName[nameKey(name)]
+	if !ok {
+		return Skill{}, false
+	}
+	return g.byID[id], true
+}
+
+// nameKey is the form of a name used to compare names.
+func nameKey(name string) string {
+	return strings.ToLower(strings.TrimSpace(name))
 }
 
 // Parent returns the parent of the given skill. The second result is false

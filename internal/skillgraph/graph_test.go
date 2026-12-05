@@ -1,7 +1,6 @@
 package skillgraph_test
 
 import (
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -46,6 +45,7 @@ func TestParseRejectsBadGraphs(t *testing.T) {
 		{"id zero", `[{"id": 0, "name": "A", "parent_id": null}]`, "must be positive"},
 		{"empty name", `[{"id": 1, "name": " ", "parent_id": null}]`, "no name"},
 		{"duplicate id", `[{"id": 1, "name": "A", "parent_id": null}, {"id": 1, "name": "B", "parent_id": null}]`, "duplicate"},
+		{"same name twice", `[{"id": 1, "name": "Go", "parent_id": null}, {"id": 2, "name": " go", "parent_id": null}]`, "share the name"},
 		{"missing parent", `[{"id": 1, "name": "A", "parent_id": 9}]`, "parent 9 not found"},
 		{"own parent", `[{"id": 1, "name": "A", "parent_id": 1}]`, "own ancestor"},
 		{"loop of two", `[{"id": 1, "name": "A", "parent_id": 2}, {"id": 2, "name": "B", "parent_id": 1}]`, "own ancestor"},
@@ -78,6 +78,17 @@ func TestSkill(t *testing.T) {
 	}
 	if g.Len() != 5 {
 		t.Errorf("Len() = %d, want 5", g.Len())
+	}
+}
+
+func TestByName(t *testing.T) {
+	g := parse(t, sample)
+
+	if got, ok := g.ByName("  typescript "); !ok || got.ID != 2 {
+		t.Errorf(`ByName("  typescript ") = %+v, %v; want skill 2`, got, ok)
+	}
+	if _, ok := g.ByName("Rust"); ok {
+		t.Errorf(`ByName("Rust") found, want not found`)
 	}
 }
 
@@ -161,15 +172,9 @@ func TestSearch(t *testing.T) {
 // TestRealFile loads the skills.json that ships with the repo, so a change
 // to that file that breaks the graph fails here first.
 func TestRealFile(t *testing.T) {
-	f, err := os.Open("../../skills.json")
+	g, err := skillgraph.Load("../../skills.json")
 	if err != nil {
-		t.Fatalf("open skills.json: %v", err)
-	}
-	defer f.Close()
-
-	g, err := skillgraph.Parse(f)
-	if err != nil {
-		t.Fatalf("Parse(skills.json): %v", err)
+		t.Fatalf("Load(skills.json): %v", err)
 	}
 	if g.Len() != 100 {
 		t.Errorf("Len() = %d, want 100", g.Len())

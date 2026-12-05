@@ -1,0 +1,381 @@
+{
+  "stages": [
+    { "number": 1, "name": "Foundations" },
+    { "number": 2, "name": "Build" },
+    { "number": 3, "name": "Ship" }
+  ],
+  "umbrellas": [
+    "DevOps", "API", "NoSQL", "QA", "Project Management",
+    "Design", "Mobile", "AI", "Data Analytics", "MS 365"
+  ],
+  "goals": [
+    {
+      "id": "go-backend-developer",
+      "kind": "role",
+      "title": "Go backend developer",
+      "summary": "Build, store and ship web services written in Go.",
+      "skills": ["Golang", "SQL", "PostgreSQL", "REST API", "Redis", "Docker", "Microservices", "Linux", "GitHub Actions", "Kubernetes"]
+    },
+    {
+      "id": "full-stack-developer",
+      "kind": "role",
+      "title": "Full-stack developer (React and Node.js)",
+      "summary": "Own a feature from the screen to the database.",
+      "skills": ["JavaScript", "TypeScript", "React.js", "Node.js", "Express.js", "REST API", "SQL", "PostgreSQL", "Jest", "Docker"]
+    },
+    {
+      "id": "devops-engineer",
+      "kind": "role",
+      "title": "DevOps engineer",
+      "summary": "Automate how software is built, released and watched.",
+      "skills": ["Linux", "Bash", "Git", "Docker", "Kubernetes", "Terraform", "AWS", "GitHub Actions", "Grafana"]
+    },
+    {
+      "id": "serverless-backend",
+      "kind": "project",
+      "title": "Serverless backend",
+      "summary": "An API that runs on cloud functions, with no servers to look after.",
+      "skills": ["Golang", "REST API", "AWS", "AWS Lambda", "AWS S3", "MongoDB", "JWT", "GitHub Actions"]
+    },
+    {
+      "id": "ai-assistant",
+      "kind": "project",
+      "title": "AI assistant that answers from your documents",
+      "summary": "A small service that finds the right text and lets a model answer from it.",
+      "skills": ["Python", "FastAPI", "Prompt Engineering", "RAG", "LangChain", "OpenAI API", "PostgreSQL", "Docker"]
+    },
+    {
+      "id": "python-data-stack",
+      "kind": "stack",
+      "title": "Python data stack",
+      "summary": "Load, clean and understand data with Python.",
+      "skills": ["Python", "Pandas", "NumPy", "SQL", "Machine Learning", "Git"]
+    },
+    {
+      "id": "flutter-mobile-stack",
+      "kind": "stack",
+      "title": "Flutter mobile stack",
+      "summary": "One code base for Android and iOS apps.",
+      "skills": ["Dart", "Flutter", "Firebase", "REST API", "Git"]
+    },
+    {
+      "id": "java-spring-stack",
+      "kind": "stack",
+      "title": "Java and Spring Boot stack",
+      "summary": "Web services on the Java platform.",
+      "skills": ["Java", "Spring Boot", "SQL", "PostgreSQL", "REST API", "Docker", "Microservices"]
+    }
+  ],
+  "modules": [
+    {
+      "skill": "Golang",
+      "stage": 1,
+      "learn": [
+        "Types, structs and functions, and how Go differs from languages with classes",
+        "Errors as values, and when to wrap them",
+        "Interfaces, packages and how a Go project is laid out",
+        "Goroutines, channels and context for work that waits"
+      ],
+      "checks": [
+        "I finished the official Tour of Go",
+        "I wrote a command-line tool that reads a file and handles every error",
+        "I wrote table-driven tests and they pass with go test",
+        "I used a goroutine with a context deadline and can explain what it does"
+      ]
+    },
+    {
+      "skill": "SQL",
+      "stage": 1,
+      "learn": [
+        "Tables, keys and how rows relate",
+        "SELECT with WHERE, JOIN, GROUP BY and ORDER BY",
+        "INSERT, UPDATE, DELETE and transactions",
+        "Indexes, and how to read a query plan"
+      ],
+      "checks": [
+        "I designed three related tables for a small app",
+        "I wrote a query that joins two tables and groups the result",
+        "I changed data inside a transaction and rolled it back on purpose",
+        "I added an index and saw the query plan change"
+      ]
+    },
+    {
+      "skill": "Linux",
+      "stage": 1,
+      "learn": [
+        "Files, folders, permissions and users",
+        "Processes, signals and services",
+        "Pipes, redirection and the everyday commands"
+      ],
+      "checks": [
+        "I moved around, searched files and fixed a permission problem from the shell",
+        "I found a running process, read its logs and stopped it",
+        "I connected to a remote machine with SSH and ran a program there"
+      ]
+    },
+    {
+      "skill": "Python",
+      "stage": 1,
+      "learn": [
+        "Types, functions, modules and virtual environments",
+        "Lists, dicts and comprehensions",
+        "Errors, files and the standard library"
+      ],
+      "checks": [
+        "I wrote a script that reads a file and handles bad input",
+        "I split my code into modules and wrote tests for them",
+        "I set up a clean environment and installed packages into it"
+      ]
+    },
+    {
+      "skill": "JavaScript",
+      "stage": 1,
+      "learn": [
+        "Values, functions, objects and arrays",
+        "Promises, async and await",
+        "Modules, and how the language runs in a browser and on a server"
+      ],
+      "checks": [
+        "I wrote a small program that uses arrays and objects without a library",
+        "I fetched data with async and await and handled the failure case",
+        "I split my code into modules that import each other"
+      ]
+    },
+    {
+      "skill": "Node.js",
+      "stage": 1,
+      "learn": [
+        "The event loop and code that does not block",
+        "Modules, npm and project scripts",
+        "Files, streams and settings from the environment"
+      ],
+      "checks": [
+        "I wrote a small HTTP server without a framework",
+        "I can explain why one slow function blocks every request",
+        "I read settings from the environment, not from the code"
+      ]
+    },
+    {
+      "skill": "Git",
+      "stage": 1,
+      "learn": [
+        "Commits, branches and merges",
+        "Working with a remote: push, pull and pull requests",
+        "Undoing mistakes safely"
+      ],
+      "checks": [
+        "I made a branch, changed it and merged it back",
+        "I fixed a merge conflict by hand",
+        "I undid a bad commit without losing other work"
+      ]
+    },
+    {
+      "skill": "Bash",
+      "stage": 1,
+      "after": ["Linux"],
+      "learn": [
+        "Variables, quoting and exit codes",
+        "Loops, conditions and functions",
+        "Scripts that stop safely when a step fails"
+      ],
+      "checks": [
+        "I wrote a script that takes arguments and prints a usage message",
+        "My script stops at the first failing command",
+        "I replaced a task I did by hand with a script"
+      ]
+    },
+    {
+      "skill": "REST API",
+      "stage": 2,
+      "after": ["Golang", "Java", "Python", "Node.js", "Dart"],
+      "learn": [
+        "Resources, URLs and the HTTP methods",
+        "Status codes, and error replies that a client can act on",
+        "JSON in and out, validation and versions"
+      ],
+      "checks": [
+        "I designed the routes for a small service before writing code",
+        "I built an endpoint that checks its input and returns the right status codes",
+        "I tested my API with an HTTP client, including the error cases"
+      ]
+    },
+    {
+      "skill": "PostgreSQL",
+      "stage": 2,
+      "learn": [
+        "Running PostgreSQL locally and connecting from code",
+        "Types, constraints and migrations",
+        "Transactions, locks and connection pools"
+      ],
+      "checks": [
+        "I ran PostgreSQL locally and connected to it from my own program",
+        "I created my tables with a migration that I can run again",
+        "I ran a query from code with parameters, not by building a string"
+      ]
+    },
+    {
+      "skill": "Redis",
+      "stage": 2,
+      "after": ["Golang", "Java", "Python", "Node.js"],
+      "learn": [
+        "Keys, values and the main data types",
+        "Caching: what to cache and when it expires",
+        "Counters, queues and locks"
+      ],
+      "checks": [
+        "I stored and read values with an expiry time",
+        "I put a cache in front of a slow call and measured the difference",
+        "I can explain what happens to my app when Redis is down"
+      ]
+    },
+    {
+      "skill": "MongoDB",
+      "stage": 2,
+      "learn": [
+        "Documents and collections, and how they differ from tables",
+        "Queries, indexes and the aggregation pipeline",
+        "Modelling data: embed or reference"
+      ],
+      "checks": [
+        "I stored and queried documents from my own program",
+        "I added an index and saw a query get faster",
+        "I can explain when I would embed data and when I would reference it"
+      ]
+    },
+    {
+      "skill": "JWT",
+      "stage": 2,
+      "after": ["REST API"],
+      "learn": [
+        "What is inside a token: header, claims and signature",
+        "Signing and checking tokens on the server",
+        "Expiry, refresh and where to keep a token safely"
+      ],
+      "checks": [
+        "I decoded a token by hand and can name each part",
+        "I protected an endpoint so it rejects a missing, expired or changed token",
+        "I can explain why a signing secret must never be in the code or the repo"
+      ]
+    },
+    {
+      "skill": "Docker",
+      "stage": 3,
+      "after": ["Linux"],
+      "learn": [
+        "Images, containers and layers",
+        "Writing a small, safe Dockerfile",
+        "Volumes, networks and Compose for local setups"
+      ],
+      "checks": [
+        "I wrote a Dockerfile for my own app and it runs",
+        "My image uses a multi-stage build and is small",
+        "I ran my app together with its database using Compose",
+        "I can explain the difference between an image and a container"
+      ]
+    },
+    {
+      "skill": "GitHub Actions",
+      "stage": 3,
+      "after": ["Git", "Docker"],
+      "learn": [
+        "Workflows, jobs, steps and triggers",
+        "Running tests and checks on every push",
+        "Secrets, caches and build results"
+      ],
+      "checks": [
+        "A workflow runs my tests on every push",
+        "A failing test blocks the merge",
+        "My workflow uses a secret without printing it"
+      ]
+    },
+    {
+      "skill": "Kubernetes",
+      "stage": 3,
+      "after": ["Docker"],
+      "learn": [
+        "Pods, deployments and services",
+        "Settings, secrets and health checks",
+        "Rolling out a release and rolling it back"
+      ],
+      "checks": [
+        "I deployed my container to a local cluster",
+        "My app restarts by itself when it crashes",
+        "I changed a setting without rebuilding the image",
+        "I rolled out a new version and rolled it back"
+      ]
+    },
+    {
+      "skill": "Microservices",
+      "stage": 3,
+      "after": ["REST API", "Docker"],
+      "learn": [
+        "When to split a service, and when not to",
+        "How services talk: HTTP, messages and timeouts",
+        "Following one request across services"
+      ],
+      "checks": [
+        "I split one feature into its own service with a clear contract",
+        "My services keep working when one of them is slow or down",
+        "I can follow one request through every service in the logs"
+      ]
+    },
+    {
+      "skill": "AWS",
+      "stage": 3,
+      "learn": [
+        "Accounts, regions, and IAM users, roles and policies",
+        "The core services: compute, storage, database and network",
+        "Costs, budgets and the free tier"
+      ],
+      "checks": [
+        "I set up an account with a budget alarm and no access keys on the root user",
+        "I gave a program access with a role, not with a personal key",
+        "I can pick the right core service for a small app and say why"
+      ]
+    },
+    {
+      "skill": "AWS Lambda",
+      "stage": 3,
+      "after": ["REST API"],
+      "learn": [
+        "Functions, events and triggers",
+        "Cold starts, timeouts and memory",
+        "Putting an HTTP API in front of a function"
+      ],
+      "checks": [
+        "I deployed a function and called it over HTTP",
+        "I read its logs and fixed a timeout",
+        "I can explain what a cold start is and how to keep it short"
+      ]
+    },
+    {
+      "skill": "AWS S3",
+      "stage": 3,
+      "learn": [
+        "Buckets, objects and keys",
+        "Who can read what: policies and signed links",
+        "Uploads from an app, and rules that clean up old files"
+      ],
+      "checks": [
+        "I uploaded and read a file from my own program",
+        "My bucket is private and I shared one file with a signed link",
+        "I set a rule that removes old files"
+      ]
+    },
+    {
+      "skill": "Terraform",
+      "stage": 3,
+      "after": ["AWS", "Azure", "Google Cloud"],
+      "learn": [
+        "Providers, resources and state",
+        "Plan and apply, and reading a plan before you run it",
+        "Variables, outputs and modules"
+      ],
+      "checks": [
+        "I created a real resource with plan and apply",
+        "I changed it in code and Terraform updated it in place",
+        "I removed everything again with one command"
+      ]
+    }
+  ]
+}
