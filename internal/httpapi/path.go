@@ -67,6 +67,8 @@ type pathJSON struct {
 	Progress progressJSON   `json:"progress"`
 	Modules  []moduleJSON   `json:"modules"`
 	Next     []nextStepJSON `json:"next"`
+	// Done is true when there are modules and every one of them is done.
+	Done bool `json:"done"`
 }
 
 func (a *API) toPath(v learning.PathView) pathJSON {
@@ -74,6 +76,7 @@ func (a *API) toPath(v learning.PathView) pathJSON {
 		Progress: toProgress(v.Progress),
 		Modules:  mapSlice(v.Modules, a.toModule),
 		Next:     mapSlice(v.Next, a.toNextStep),
+		Done:     v.Done,
 	}
 }
 

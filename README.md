@@ -82,6 +82,7 @@ There are two pages, **My path** and **Profile**, plus a short setup on the firs
 
 - **Setup** (skill profile and gap analysis): list the skills you have, pick a goal, and see the missing skills while you choose. Then remove or add skills before the path is made.
 - **My path** (learning path and progress): the path is drawn as a patchwork, with one square per module, in the suggested order. Open a module to see what to learn and its checks. Each ticked check fills one more ring of its square. Several modules can be in progress at once. Marking a module done shows what it opens up and what comes next.
+- **Finished path** (the end of the path): when you mark the last module done, all modules join into one picture. My path then shows the skills you started with next to what you learned, and two ways to go on: add a skill or set a new goal. Go decides that a path is done. Add a module or untick a check, and the normal page is back.
 - **Coach** (agent feature): inside a module, "Explain it with what I know" and "Find places to learn this". On My path, "Ask the coach" for one more skill. When the AI cannot answer, the same place shows a basic answer made by rules, says why, and offers a retry.
 - **Profile** (the path changes): change your skills or your goal and see what it does to your path before anything is saved: which modules are new, which leave, and that finished ones stay. At the bottom, **Start over** forgets your skills, your goal, your path and your progress, after asking once. The setup then begins again.
 
@@ -134,14 +135,14 @@ Everything is JSON. `{user}` is a short id you pick, for example `demo`: there i
 | `GET /api/users/{user}/gap` | missing skills for the saved goal |
 | `POST /api/users/{user}/gap` | missing skills for a profile that is not saved yet |
 | `DELETE /api/users/{user}` | start over: forget the profile, the path and the progress of this user |
-| `GET /api/users/{user}/path` | the path: modules, progress, what comes next |
+| `GET /api/users/{user}/path` | the path: modules, progress, what comes next, and `done` (true when every module is done) |
 | `PUT /api/users/{user}/path` | make the path from a list of skills |
 | `POST /api/users/{user}/path/modules` | add a module |
 | `DELETE /api/users/{user}/path/modules/{skill}` | remove a module (its ticks are kept) |
 | `GET /api/users/{user}/path/modules/{skill}` | one module: what to learn and its checks |
 | `POST /api/users/{user}/path/modules/{skill}/start` | start a module |
 | `PUT /api/users/{user}/path/modules/{skill}/checks/{n}` | tick or untick check `n` |
-| `POST /api/users/{user}/path/modules/{skill}/done` | mark a module done; says what opened up and what comes next |
+| `POST /api/users/{user}/path/modules/{skill}/done` | mark a module done; says what opened up, what comes next, and whether the path is now done (`pathDone`) |
 | `POST /api/users/{user}/path/modules/{skill}/explain` | the coach explains a module with the skills you have |
 | `POST /api/users/{user}/path/modules/{skill}/resources` | the coach finds pages on the web to learn a module from, or ready-made searches when the AI cannot |
 | `POST /api/users/{user}/coach/suggestion` | the coach suggests one skill to add; the optional body `{"exclude": [1, 2]}` lists skills you said no to |

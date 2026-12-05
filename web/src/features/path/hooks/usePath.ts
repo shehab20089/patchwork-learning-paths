@@ -16,6 +16,8 @@ export function usePath() {
     /** What Go suggests to do now, best first. */
     next: query.data?.next ?? [],
     hasPath: modules.length > 0,
+    /** Every module is done. Go decides this. */
+    isDone: query.data?.done ?? false,
     isLoading: query.isLoading,
     error: query.error,
     refetch: query.refetch,

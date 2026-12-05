@@ -176,4 +176,50 @@ func TestDoneOnTheLastModule(t *testing.T) {
 	if !out.PathDone || len(out.Next) != 0 || len(out.Unlocked) != 0 {
 		t.Errorf("Done on the last module = %+v, want PathDone with nothing next", out)
 	}
+	if !f.pl.View(l.Path).Done {
+		t.Errorf("the path with its only module done has Done = false, want true")
+	}
+}
+
+// A finished path is open again as soon as something is left to do.
+func TestAFinishedPathOpensAgain(t *testing.T) {
+	f := newFixture(t)
+	finished := func(t *testing.T) *learning.Learner {
+		t.Helper()
+		l := &learning.Learner{}
+		if err := f.pl.SetPath(l, f.ids("JWT")); err != nil {
+			t.Fatalf("SetPath: %v", err)
+		}
+		f.tickAll(&l.Path, "JWT")
+		if _, err := f.pl.Done(&l.Path, f.id("JWT")); err != nil {
+			t.Fatalf("Done: %v", err)
+		}
+		return l
+	}
+
+	t.Run("a check is unticked", func(t *testing.T) {
+		l := finished(t)
+		if err := f.pl.SetCheck(&l.Path, f.id("JWT"), 1, false); err != nil {
+			t.Fatalf("SetCheck: %v", err)
+		}
+		if f.pl.View(l.Path).Done {
+			t.Errorf("Done = true with an open check, want false")
+		}
+	})
+
+	t.Run("a module is added", func(t *testing.T) {
+		l := finished(t)
+		if err := f.pl.SetPath(l, f.ids("JWT", "Redis")); err != nil {
+			t.Fatalf("SetPath: %v", err)
+		}
+		if f.pl.View(l.Path).Done {
+			t.Errorf("Done = true with a new module, want false")
+		}
+	})
+
+	t.Run("a path without modules is not done", func(t *testing.T) {
+		if f.pl.View(learning.Path{}).Done {
+			t.Errorf("Done = true for an empty path, want false")
+		}
+	})
 }

@@ -11,10 +11,12 @@ import { usePathStore } from "../stores/usePathStore";
 export function useFinishModule(skillId: number) {
   const queryClient = useQueryClient();
   const markUnlocked = usePathStore((s) => s.markUnlocked);
+  const markPathFinished = usePathStore((s) => s.markPathFinished);
   const mutation = useMutation({
     mutationFn: () => pathApi.finishModule(skillId),
     onSuccess: (outcome) => {
       markUnlocked(outcome.unlocked.map((module) => module.skill.id));
+      if (outcome.pathDone) markPathFinished();
       return queryClient.invalidateQueries({ queryKey: pathKeys.all });
     },
   });

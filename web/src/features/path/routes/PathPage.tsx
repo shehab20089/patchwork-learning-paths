@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useLocation } from "react-router";
 
 import { ErrorState } from "@/components/ErrorState";
@@ -8,23 +9,38 @@ import type { PathLocationState } from "@/constants/routerConstants";
 
 import { BroughtFabric } from "../components/BroughtFabric";
 import { CoachNote } from "../components/CoachNote";
+import { FinishedHeader } from "../components/FinishedHeader";
+import { FinishedPath } from "../components/FinishedPath";
 import { ModuleDialog } from "../components/ModuleDialog";
 import { NextUp } from "../components/NextUp";
 import { PathHeader } from "../components/PathHeader";
 import { Quilt } from "../components/Quilt";
+import { WhatNext } from "../components/WhatNext";
 import { useAddModule } from "../hooks/useAddModule";
 import { usePath } from "../hooks/usePath";
 import { usePathStore } from "../stores/usePathStore";
 
-/** My path: the quilt, what comes next, the coach, and the open module. */
+/**
+ * My path: the modules, what comes next, the coach, and the open module.
+ * Once Go says the path is done, the page shows the finished path instead:
+ * what the learner started with, what they learned, and what they can do now.
+ */
 export default function PathPage() {
-  const { modules, progress, next, hasPath, isLoading, error, refetch } = usePath();
+  const { modules, progress, next, isDone, isLoading, error, refetch } = usePath();
   const { profile } = useProfile();
   const { addModule } = useAddModule();
   const isAddingSkill = usePathStore((s) => s.isAddingSkill);
   const closeAddSkill = usePathStore((s) => s.closeAddSkill);
+  // The entrance of a finished path waits until the dialog with the moment is closed.
+  const playEntrance = usePathStore((s) => s.justFinished && s.openModuleId === null);
+  const endEntrance = usePathStore((s) => s.endEntrance);
   const location = useLocation();
   const newModuleIds = (location.state as PathLocationState | null)?.newModuleIds ?? [];
+
+  // The finished path opens at its top, where the goal and the big tick are.
+  useEffect(() => {
+    if (playEntrance) window.scrollTo({ top: 0 });
+  }, [playEntrance]);
 
   if (isLoading) return <PageLoader />;
   if (error) {
@@ -39,17 +55,32 @@ export default function PathPage() {
 
   return (
     <main className="mx-auto flex max-w-[1264px] flex-col gap-3.5 px-6 pt-3.5 pb-8">
-      <PathHeader goalTitle={profile?.goal?.title} progress={progress} modules={modules} />
+      {isDone ? (
+        <FinishedHeader goal={profile?.goal} progress={progress} entrance={playEntrance} />
+      ) : (
+        <PathHeader goalTitle={profile?.goal?.title} progress={progress} modules={modules} />
+      )}
 
       <div className="flex flex-wrap items-start gap-6">
-        <Quilt modules={modules} newModuleIds={newModuleIds} />
-        <aside className="flex flex-[1_1_300px] flex-col gap-[18px] lg:max-w-[340px]">
-          <NextUp
-            steps={next}
-            isPathDone={hasPath && progress.modulesDone === progress.modulesTotal}
+        {isDone ? (
+          <FinishedPath
+            modules={modules}
+            startedWith={knownSkills}
+            entrance={playEntrance}
+            onEntranceEnd={endEntrance}
           />
-          <CoachNote />
-          <BroughtFabric skills={knownSkills} />
+        ) : (
+          <Quilt modules={modules} newModuleIds={newModuleIds} />
+        )}
+        {/* The keys keep the note of the coach, and its answer, when the page changes its look. */}
+        <aside className="flex flex-[1_1_300px] flex-col gap-[18px] lg:max-w-[340px]">
+          {!isDone && <NextUp key="next" steps={next} />}
+          <CoachNote key="coach" />
+          {isDone ? (
+            <WhatNext key="what-next" />
+          ) : (
+            <BroughtFabric key="brought" skills={knownSkills} />
+          )}
         </aside>
       </div>
 

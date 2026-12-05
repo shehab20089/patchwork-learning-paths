@@ -114,6 +114,9 @@ type PathView struct {
 	// Next suggests what to do now: the modules in progress, or if there are
 	// none, the modules that are ready to start.
 	Next []NextStep
+	// Done is true when the path has modules and every one of them is done.
+	// It turns false again when a module is added or opened again.
+	Done bool
 }
 
 // View works out the order, the progress and the readiness of every module
@@ -158,6 +161,7 @@ func (pl *Planner) View(p Path) PathView {
 		}
 	}
 	view.Next = nextSteps(view.Modules, nil)
+	view.Done = view.Progress.ModulesTotal > 0 && view.Progress.ModulesDone == view.Progress.ModulesTotal
 	return view
 }
 

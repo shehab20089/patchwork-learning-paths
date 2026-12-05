@@ -174,6 +174,7 @@ type (
 		Progress progress
 		Modules  []module
 		Next     []nextStep
+		Done     bool
 	}
 	moduleDetail struct {
 		module
@@ -449,6 +450,36 @@ func TestDemoStory(t *testing.T) {
 	}
 }
 
+// The screens show a finished path in another way, so the path says itself
+// when it is done.
+func TestAFinishedPathSaysDone(t *testing.T) {
+	s := newServer(t)
+	const user = "/api/users/finisher"
+	jwt := fmt.Sprintf("%s/path/modules/%d", user, s.id("JWT"))
+
+	var pv path
+	s.do("PUT", user+"/path", fmt.Sprintf(`{"skillIds": [%d]}`, s.id("JWT")), http.StatusOK, &pv)
+	if pv.Done {
+		t.Fatalf("a new path is done, want not done")
+	}
+	for n := 1; n <= pv.Modules[0].ChecksTotal; n++ {
+		s.do("PUT", fmt.Sprintf("%s/checks/%d", jwt, n), `{"ticked": true}`, http.StatusOK, nil)
+	}
+	s.do("POST", jwt+"/done", "", http.StatusOK, nil)
+
+	s.do("GET", user+"/path", "", http.StatusOK, &pv)
+	if !pv.Done {
+		t.Errorf("the path with its only module done is not done: %+v", pv)
+	}
+
+	// Unticking a check opens the module, and with it the path.
+	s.do("PUT", jwt+"/checks/1", `{"ticked": false}`, http.StatusOK, nil)
+	s.do("GET", user+"/path", "", http.StatusOK, &pv)
+	if pv.Done {
+		t.Errorf("the path is still done after a check was unticked")
+	}
+}
+
 func TestErrors(t *testing.T) {
 	s := newServer(t)
 	const user = "/api/users/demo"
@@ -546,7 +577,7 @@ func TestEmptyListsAreNotNull(t *testing.T) {
 		path string
 		want []string
 	}{
-		{"/api/users/new/path", []string{`"modules":[]`, `"next":[]`}},
+		{"/api/users/new/path", []string{`"modules":[]`, `"next":[]`, `"done":false`}},
 		{"/api/users/new/gap", []string{`"missing":[]`, `"have":[]`}},
 		{"/api/users/new/profile", []string{`"skills":[]`, `"goal":null`}},
 		{"/api/skills?q=no-such-skill", []string{`"skills":[]`}},

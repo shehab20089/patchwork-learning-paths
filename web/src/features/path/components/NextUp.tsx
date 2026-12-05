@@ -6,15 +6,11 @@ import type { NextStep } from "../api/types";
 import { usePathStore } from "../stores/usePathStore";
 import { stateOf } from "../utils/moduleState";
 
-type NextUpProps = {
-  /** What Go suggests to do now, best first. */
-  steps: NextStep[];
-  /** True when every module of the path is done. */
-  isPathDone: boolean;
-};
-
-/** What comes next on the path, and why. The list is worked out in Go. */
-export function NextUp({ steps, isPathDone }: NextUpProps) {
+/**
+ * What comes next on the path, and why. `steps` is what Go suggests to do
+ * now, best first.
+ */
+export function NextUp({ steps }: { steps: NextStep[] }) {
   const { t } = useTranslation();
   const openModule = usePathStore((s) => s.openModule);
 
@@ -23,9 +19,7 @@ export function NextUp({ steps, isPathDone }: NextUpProps) {
       <h2 className="m-0 font-display text-lg font-semibold">{t("path.next.title")}</h2>
 
       {steps.length === 0 && (
-        <p className="m-0 text-sm leading-snug text-mist">
-          {isPathDone ? t("path.next.pathDone") : t("path.next.none")}
-        </p>
+        <p className="m-0 text-sm leading-snug text-mist">{t("path.next.none")}</p>
       )}
 
       <ul className="m-0 flex list-none flex-col gap-2 p-0">

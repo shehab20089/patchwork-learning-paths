@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Check } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -5,7 +6,7 @@ import { cn } from "@/lib/utils";
 // The small things pinned on a quilt block to show its status.
 
 /** A green tick: the module is done. */
-export function DoneBadge({ className }: { className?: string }) {
+export function DoneBadge({ className, style }: { className?: string; style?: CSSProperties }) {
   return (
     <span
       aria-hidden="true"
@@ -13,6 +14,7 @@ export function DoneBadge({ className }: { className?: string }) {
         "absolute -end-[9px] -top-[9px] flex size-8 items-center justify-center rounded-full bg-mint text-forest ring-[3px] ring-quilt",
         className,
       )}
+      style={style}
     >
       <Check className="size-[62%]" strokeWidth={3.4} />
     </span>

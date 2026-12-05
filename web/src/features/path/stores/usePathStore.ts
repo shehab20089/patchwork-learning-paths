@@ -15,6 +15,11 @@ type PathState = {
   unlockedIds: number[];
   /** Suggestions of the coach the learner said "not now" to. The coach is asked for another one. */
   declinedIdeaIds: number[];
+  /**
+   * The learner finished the path a moment ago. The finished path then comes
+   * in with an entrance, once.
+   */
+  justFinished: boolean;
 
   openModule: (skillId: number) => void;
   closeModule: () => void;
@@ -23,6 +28,8 @@ type PathState = {
   closeAddSkill: () => void;
   markUnlocked: (skillIds: number[]) => void;
   declineIdea: (skillId: number) => void;
+  markPathFinished: () => void;
+  endEntrance: () => void;
 };
 
 /** What the path page shows. The path itself comes from the Go API. */
@@ -32,8 +39,10 @@ export const usePathStore = create<PathState>()((set) => ({
   isAddingSkill: false,
   unlockedIds: [],
   declinedIdeaIds: [],
+  justFinished: false,
 
-  openModule: (skillId) => set({ openModuleId: skillId }),
+  // Opening a module means the learner has moved on: no entrance after it.
+  openModule: (skillId) => set({ openModuleId: skillId, justFinished: false }),
   closeModule: () => set({ openModuleId: null }),
   toggleFilter: (state) => set((s) => ({ filter: s.filter === state ? null : state })),
   openAddSkill: () => set({ isAddingSkill: true }),
@@ -45,6 +54,8 @@ export const usePathStore = create<PathState>()((set) => ({
         ? s.declinedIdeaIds
         : [...s.declinedIdeaIds, skillId],
     })),
+  markPathFinished: () => set({ justFinished: true }),
+  endEntrance: () => set({ justFinished: false }),
 }));
 
 resetOnStartOver(usePathStore);

@@ -6,7 +6,8 @@ import type { PathModule } from "@/types/api";
 import { useStartModule } from "../hooks/useStartModule";
 import { usePathStore } from "../stores/usePathStore";
 import { stateOf, toStageRows } from "../utils/moduleState";
-import { QuiltTile, type TileTag } from "./QuiltTile";
+import type { TileTag } from "./ModuleTag";
+import { QuiltTile } from "./QuiltTile";
 
 type QuiltProps = {
   modules: PathModule[];

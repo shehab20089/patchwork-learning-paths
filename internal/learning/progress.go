@@ -102,7 +102,7 @@ func (pl *Planner) Done(p *Path, id skillgraph.ID) (Outcome, error) {
 	view := pl.View(*p)
 	out := Outcome{
 		Progress: view.Progress,
-		PathDone: view.Progress.ModulesDone == view.Progress.ModulesTotal,
+		PathDone: view.Done,
 	}
 	for _, mv := range view.Modules {
 		if mv.Skill.ID == id {

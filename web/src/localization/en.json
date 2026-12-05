@@ -54,8 +54,8 @@
       "working": "Working",
       "strong": "Strong"
     },
-    "years_one": "{{count}} yr",
-    "years_other": "{{count}} yrs",
+    "years_one": "{{count}}\u00a0yr",
+    "years_other": "{{count}}\u00a0yrs",
     "fewerYears": "One year less of {{skill}}",
     "moreYears": "One year more of {{skill}}",
     "experienceLabel": "Your background, in a few words (optional)",
@@ -187,7 +187,6 @@
     "next": {
       "title": "Next up",
       "none": "Nothing is waiting. Add a skill to keep going.",
-      "pathDone": "Every module is done. You finished your path.",
       "because": {
         "in_progress": "Keep going: {{done}} of {{total}} checks done",
         "unlocked": "Just opened up",
@@ -198,6 +197,30 @@
       "title": "Skills you started with",
       "hint": "Skills you already have. Your coach explains new modules with them.",
       "empty": "No skills listed yet. Add them in Profile, and your coach can build on them."
+    },
+    "done": {
+      "cheer": "You did it.",
+      "toward": "You finished your path toward",
+      "pictureLabel": "Your finished path",
+      "startedWith": "You started with",
+      "skillLine": "{{level}}\u00a0· {{years}}",
+      "learned": "What you learned",
+      "forGoal_one": "{{count}} for your goal",
+      "forGoal_other": "{{count}} for your goal",
+      "coachPicks_one": "{{count}} coach pick",
+      "coachPicks_other": "{{count}} coach picks",
+      "addedByYou_one": "{{count}} added by you",
+      "addedByYou_other": "{{count}} added by you",
+      "checks_one": "{{count}} check",
+      "checks_other": "{{count}} checks",
+      "next": {
+        "title": "What next?",
+        "addSkill": "Add a skill",
+        "addSkillHint": "From the skill list.",
+        "newGoal": "Set a new goal",
+        "newGoalHint": "In Profile. Finished modules stay, new ones are added.",
+        "lookBack": "Look back: open any square to see that module and its checks."
+      }
     }
   },
   "module": {
@@ -224,11 +247,24 @@
     "outcome": {
       "title": "{{skill}} is done",
       "cheer": "Nice work. {{done}} of {{total}} modules done.",
-      "pathDone": "That was the last one: all {{total}} modules are done. You finished your path.",
       "opensUp": "This opens up",
       "couldTakeNext": "You could take next",
       "stillSewing": "Still in progress",
       "back": "Back to my path"
+    },
+    "moment": {
+      "last": "{{skill}} was the last one",
+      "title": "You finished your path",
+      "chip": "All done",
+      "text_one": "Your path toward {{goal}} had one module, and it is done.",
+      "text_other": "That was the last one: all {{count}} modules on your path toward {{goal}} are done.",
+      "startedWith_one": "You started with {{count}} skill. See what you added to it.",
+      "startedWith_other": "You started with {{count}} skills. See what you added to them.",
+      "see": "See what you built",
+      "pictureLabel_one": "The one module of your path",
+      "pictureLabel_other": "All {{count}} modules of your path, put together",
+      "modules": "{{done}} of {{total}} modules done",
+      "checks": "{{done}} of {{total}} checks ticked"
     }
   },
   "coach": {

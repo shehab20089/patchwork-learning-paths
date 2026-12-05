@@ -20,6 +20,8 @@ export type Path = {
   /** In the order Go suggests to learn them. */
   modules: PathModule[];
   next: NextStep[];
+  /** True when there are modules and every one of them is done. Go decides this. */
+  done: boolean;
 };
 
 export type Check = { number: number; text: string; ticked: boolean };

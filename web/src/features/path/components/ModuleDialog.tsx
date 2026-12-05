@@ -14,6 +14,7 @@ import { usePathStore } from "../stores/usePathStore";
 import { stateOf, type ModuleState } from "../utils/moduleState";
 import { ModuleOutcome } from "./ModuleOutcome";
 import { ModuleWork } from "./ModuleWork";
+import { PathMoment } from "./PathMoment";
 import { DoneBadge } from "./QuiltMarks";
 
 const CHIP: Record<ModuleState, string> = {
@@ -71,6 +72,9 @@ function ModuleSheet({ skillId, knownSkillNames }: { skillId: number; knownSkill
       </div>
     );
   }
+
+  // That was the last module: the whole path takes the place of the module.
+  if (outcome?.pathDone) return <PathMoment outcome={outcome} />;
 
   const state = stateOf(module);
   const [waitsFor] = module.waitsFor;

@@ -6,10 +6,8 @@ import { cn } from "@/lib/utils";
 import type { PathModule } from "@/types/api";
 
 import { stateOf, type ModuleState } from "../utils/moduleState";
+import { ModuleTag, type TileTag } from "./ModuleTag";
 import { DoneBadge, Needle, Pin } from "./QuiltMarks";
-
-/** A small label on a block that says something changed, or where the block came from. */
-export type TileTag = "new" | "nowReady" | "coach" | "added";
 
 type QuiltTileProps = {
   module: PathModule;
@@ -28,13 +26,6 @@ const STATUS_INK: Record<ModuleState, string> = {
   doing: "font-bold text-gold",
   ready: "font-semibold text-cream",
   later: "text-mist",
-};
-
-const TAG_PAPER: Record<TileTag, string> = {
-  new: "bg-sky",
-  nowReady: "bg-gold",
-  coach: "bg-lilac",
-  added: "bg-cream",
 };
 
 /** One module of the path, drawn as a quilt block with its name and status. */
@@ -74,18 +65,7 @@ export function QuiltTile({
         {state === "done" && <DoneBadge />}
         {state === "doing" && <Needle />}
         {state === "ready" && <Pin className="absolute -start-2 -top-3.5 animate-pin" />}
-        {tag && (
-          <span className="absolute -inset-x-3 -bottom-2 flex justify-center">
-            <span
-              className={cn(
-                "rounded-md px-[9px] py-[5px] text-[13px] leading-none font-bold whitespace-nowrap text-ink shadow-md",
-                TAG_PAPER[tag],
-              )}
-            >
-              {t(`path.tags.${tag}`)}
-            </span>
-          </span>
-        )}
+        {tag && <ModuleTag tag={tag} />}
       </button>
 
       <div className="flex w-full flex-col items-center gap-px">

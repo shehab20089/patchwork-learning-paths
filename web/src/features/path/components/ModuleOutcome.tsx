@@ -10,7 +10,8 @@ import { usePathStore } from "../stores/usePathStore";
 
 /**
  * Shown right after a module is marked done: what it opened up, what could
- * come next and what is still in progress. All of it is Go's answer.
+ * come next and what is still in progress. All of it is Go's answer. The
+ * last module of a path gets PathMoment instead.
  */
 export function ModuleOutcome({ outcome }: { outcome: Outcome }) {
   const { t } = useTranslation();
@@ -18,7 +19,7 @@ export function ModuleOutcome({ outcome }: { outcome: Outcome }) {
   const closeModule = usePathStore((s) => s.closeModule);
   const { startModule, isPending } = useStartModule();
 
-  const { progress, unlocked, next, pathDone } = outcome;
+  const { progress, unlocked, next } = outcome;
   const inProgress = next
     .filter((step) => step.because === "in_progress")
     .map((step) => step.module);
@@ -34,9 +35,7 @@ export function ModuleOutcome({ outcome }: { outcome: Outcome }) {
   return (
     <div className="flex animate-fade flex-col gap-5">
       <p className="m-0 text-[17px] leading-relaxed">
-        {pathDone
-          ? t("module.outcome.pathDone", { total: progress.modulesTotal })
-          : t("module.outcome.cheer", { done: progress.modulesDone, total: progress.modulesTotal })}
+        {t("module.outcome.cheer", { done: progress.modulesDone, total: progress.modulesTotal })}
       </p>
 
       {toStart.length > 0 && (

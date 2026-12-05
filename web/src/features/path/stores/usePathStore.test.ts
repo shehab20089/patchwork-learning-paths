@@ -41,6 +41,21 @@ describe("usePathStore", () => {
     expect(usePathStore.getState().declinedIdeaIds).toEqual([97, 21]);
   });
 
+  it("plays the entrance of a finished path once", () => {
+    usePathStore.getState().markPathFinished();
+    expect(usePathStore.getState().justFinished).toBe(true);
+
+    usePathStore.getState().endEntrance();
+    expect(usePathStore.getState().justFinished).toBe(false);
+  });
+
+  it("plays no entrance once the learner has opened a module", () => {
+    usePathStore.getState().markPathFinished();
+    usePathStore.getState().openModule(76);
+    usePathStore.getState().closeModule();
+    expect(usePathStore.getState().justFinished).toBe(false);
+  });
+
   it("forgets everything when the learner starts over", () => {
     usePathStore.getState().toggleFilter("done");
     usePathStore.getState().markUnlocked([10]);
