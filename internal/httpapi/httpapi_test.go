@@ -14,8 +14,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/shehab20089/patchwork-learning-paths/internal/catalog"
+	"github.com/shehab20089/patchwork-learning-paths/internal/coach"
 	"github.com/shehab20089/patchwork-learning-paths/internal/httpapi"
 	"github.com/shehab20089/patchwork-learning-paths/internal/learning"
 	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
@@ -30,17 +32,21 @@ type server struct {
 	g *skillgraph.Graph
 }
 
-func newServer(t *testing.T) server {
-	t.Helper()
-	store, err := sqlite.Open(context.Background(), filepath.Join(t.TempDir(), "test.db"))
-	if err != nil {
-		t.Fatalf("open the store: %v", err)
-	}
-	t.Cleanup(func() { store.Close() })
-	return newServerWith(t, store, slog.New(slog.DiscardHandler))
+// setup says what a test server is built from. The zero value is a server
+// with a new SQLite file, no log and the AI switched off.
+type setup struct {
+	store learning.Store // nil: a SQLite file in a temporary folder
+	log   *slog.Logger   // nil: log nothing
+	model coach.Model    // nil: the AI is off
+	demo  bool           // add the route that makes the next AI call fail
 }
 
-func newServerWith(t *testing.T, store learning.Store, log *slog.Logger) server {
+func newServer(t *testing.T) server {
+	t.Helper()
+	return newServerWith(t, setup{})
+}
+
+func newServerWith(t *testing.T, s setup) server {
 	t.Helper()
 	g, err := skillgraph.Load("../../skills.json")
 	if err != nil {
@@ -50,8 +56,31 @@ func newServerWith(t *testing.T, store learning.Store, log *slog.Logger) server 
 	if err != nil {
 		t.Fatalf("load the catalog: %v", err)
 	}
-	service := learning.NewService(learning.NewPlanner(g, c), store)
-	return server{t: t, h: httpapi.New(g, c, service, log).Handler(), g: g}
+	if s.store == nil {
+		store, err := sqlite.Open(context.Background(), filepath.Join(t.TempDir(), "test.db"))
+		if err != nil {
+			t.Fatalf("open the store: %v", err)
+		}
+		t.Cleanup(func() { store.Close() })
+		s.store = store
+	}
+	if s.log == nil {
+		s.log = slog.New(slog.DiscardHandler)
+	}
+
+	cfg := httpapi.Config{
+		Graph:   g,
+		Catalog: c,
+		Service: learning.NewService(learning.NewPlanner(g, c), s.store),
+		Log:     s.log,
+	}
+	model := s.model
+	if s.demo {
+		cfg.FailSwitch = coach.NewSwitch(s.model)
+		model = cfg.FailSwitch
+	}
+	cfg.Coach = coach.New(model, g, time.Second, s.log)
+	return server{t: t, h: httpapi.New(cfg).Handler(), g: g}
 }
 
 // send sends one request and returns the answer. body is JSON text, or ""
@@ -533,7 +562,7 @@ func (b brokenStore) Update(context.Context, string, func(*learning.Learner) err
 func TestAServerErrorKeepsItsDetailsInTheLog(t *testing.T) {
 	var logs bytes.Buffer
 	failure := errors.New("the disk is full at a private place")
-	s := newServerWith(t, brokenStore{failure}, slog.New(slog.NewTextHandler(&logs, nil)))
+	s := newServerWith(t, setup{store: brokenStore{failure}, log: slog.New(slog.NewTextHandler(&logs, nil))})
 
 	for _, call := range []struct{ method, path, body string }{
 		{"GET", "/api/users/demo/profile", ""},

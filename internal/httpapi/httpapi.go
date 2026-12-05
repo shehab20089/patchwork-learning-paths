@@ -9,27 +9,50 @@ import (
 	"time"
 
 	"github.com/shehab20089/patchwork-learning-paths/internal/catalog"
+	"github.com/shehab20089/patchwork-learning-paths/internal/coach"
 	"github.com/shehab20089/patchwork-learning-paths/internal/learning"
 	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
 )
 
-// API holds what the handlers need. Make one with New.
-type API struct {
-	graph   *skillgraph.Graph
-	catalog *catalog.Catalog
-	service *learning.Service
-	log     *slog.Logger
-	stages  map[int]string // stage number to stage name
+// Config lists the parts the API works with. All but FailSwitch are needed.
+type Config struct {
+	Graph   *skillgraph.Graph
+	Catalog *catalog.Catalog
+	Service *learning.Service
+	Coach   *coach.Coach
+	// Log gets one line per request, and the details of every failure.
+	Log *slog.Logger
+	// FailSwitch, if set, adds a route that makes the next call to the AI
+	// model fail. It is for the demo only.
+	FailSwitch *coach.Switch
 }
 
-// New returns the API for a skill graph, a catalog and a learning service.
-// Requests and failures are written to log.
-func New(g *skillgraph.Graph, c *catalog.Catalog, service *learning.Service, log *slog.Logger) *API {
+// API holds what the handlers need. Make one with New.
+type API struct {
+	graph      *skillgraph.Graph
+	catalog    *catalog.Catalog
+	service    *learning.Service
+	coach      *coach.Coach
+	log        *slog.Logger
+	failSwitch *coach.Switch
+	stages     map[int]string // stage number to stage name
+}
+
+// New returns the API for the parts in cfg.
+func New(cfg Config) *API {
 	stages := make(map[int]string)
-	for _, s := range c.Stages() {
+	for _, s := range cfg.Catalog.Stages() {
 		stages[s.Number] = s.Name
 	}
-	return &API{graph: g, catalog: c, service: service, log: log, stages: stages}
+	return &API{
+		graph:      cfg.Graph,
+		catalog:    cfg.Catalog,
+		service:    cfg.Service,
+		coach:      cfg.Coach,
+		log:        cfg.Log,
+		failSwitch: cfg.FailSwitch,
+		stages:     stages,
+	}
 }
 
 // Handler returns the routes of the API.
@@ -66,6 +89,13 @@ func (a *API) Handler() http.Handler {
 	route("POST /api/users/{user}/path/modules/{skill}/start", a.startModule)
 	route("PUT /api/users/{user}/path/modules/{skill}/checks/{check}", a.setCheck)
 	route("POST /api/users/{user}/path/modules/{skill}/done", a.finishModule)
+
+	// AI coach. These always answer: with the model's help, or with rules.
+	route("POST /api/users/{user}/path/modules/{skill}/explain", a.explainModule)
+	route("POST /api/users/{user}/coach/suggestion", a.suggest)
+	if a.failSwitch != nil {
+		route("POST /api/debug/coach/fail-next", a.failNext)
+	}
 
 	// Everything else under /api/ gets a JSON answer too.
 	route("/api/", func(_ http.ResponseWriter, r *http.Request) error {

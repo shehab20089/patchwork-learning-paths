@@ -3,8 +3,11 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -34,23 +37,24 @@ func (b *syncBuffer) String() string {
 
 var listeningURL = regexp.MustCompile(`url=(http://\S+)`)
 
-// TestRun starts the whole program on a free port, calls it over HTTP and
-// stops it the way Ctrl+C does.
-func TestRun(t *testing.T) {
+// start runs the whole program on a free port, with a new database, and
+// returns its address. stop ends it the way Ctrl+C does and returns what run
+// returned.
+func start(t *testing.T, args ...string) (url string, stop func() error) {
+	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	t.Cleanup(cancel)
 
 	var logs syncBuffer
-	args := []string{
+	args = append([]string{
 		"-addr", "127.0.0.1:0", // port 0: the system picks a free port
 		"-db", filepath.Join(t.TempDir(), "test.db"),
 		"-skills", "../../skills.json",
-	}
+	}, args...)
 	done := make(chan error, 1)
 	go func() { done <- run(ctx, args, &logs) }()
 
 	// The log line "listening" holds the address the server got.
-	var url string
 	deadline := time.Now().Add(10 * time.Second)
 	for url == "" {
 		select {
@@ -68,27 +72,138 @@ func TestRun(t *testing.T) {
 		}
 	}
 
-	res, err := http.Get(url + "/api/health")
-	if err != nil {
-		t.Fatalf("GET /api/health: %v", err)
+	stop = func() error {
+		cancel()
+		select {
+		case err := <-done:
+			return err
+		case <-time.After(15 * time.Second):
+			t.Fatal("run did not return after a stop")
+			return nil
+		}
 	}
-	body, err := io.ReadAll(res.Body)
-	res.Body.Close()
+	return url, stop
+}
+
+// call sends one request with a JSON body and returns the status code and
+// the body of the answer.
+func call(t *testing.T, method, url, body string) (int, string) {
+	t.Helper()
+	req, err := http.NewRequest(method, url, strings.NewReader(body))
 	if err != nil {
-		t.Fatalf("read the answer: %v", err)
+		t.Fatalf("%s %s: %v", method, url, err)
 	}
-	if res.StatusCode != http.StatusOK || !strings.Contains(string(body), `"status":"ok"`) {
-		t.Errorf("GET /api/health = %d %s, want 200 with status ok", res.StatusCode, body)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("%s %s: %v", method, url, err)
+	}
+	defer res.Body.Close()
+	answer, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatalf("%s %s: read the answer: %v", method, url, err)
+	}
+	return res.StatusCode, string(answer)
+}
+
+// TestRun starts the whole program, calls it over HTTP and stops it the way
+// Ctrl+C does.
+func TestRun(t *testing.T) {
+	url, stop := start(t, "-coach-model", "off")
+
+	status, body := call(t, "GET", url+"/api/health", "")
+	if status != http.StatusOK || !strings.Contains(body, `"status":"ok"`) {
+		t.Errorf("GET /api/health = %d %s, want 200 with status ok", status, body)
+	}
+	// Without -demo there is no route that makes the coach fail.
+	if status, body := call(t, "POST", url+"/api/debug/coach/fail-next", ""); status != http.StatusNotFound {
+		t.Errorf("POST fail-next without -demo = %d %s, want 404", status, body)
 	}
 
-	cancel()
-	select {
-	case err := <-done:
-		if err != nil {
-			t.Errorf("run after a stop = %v, want nil", err)
+	if err := stop(); err != nil {
+		t.Errorf("run after a stop = %v, want nil", err)
+	}
+}
+
+// TestRunCoach runs the program with the real Claude client, pointed at a
+// stand-in for the Claude API. So the test needs no key and no network, and
+// still covers the whole way: route, coach, client, and the fallback.
+func TestRunCoach(t *testing.T) {
+	asked := 0
+	claude := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked++
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{
+			"id": "msg_test", "type": "message", "role": "assistant", "model": "claude-opus-5-5",
+			"content": [{"type": "text", "text": "{\"summary\": \"Go is the language of your goal.\", \"bridges\": [], \"firstStep\": \"Open the Tour of Go.\"}"}],
+			"stop_reason": "end_turn", "stop_sequence": null,
+			"usage": {"input_tokens": 10, "output_tokens": 20}
+		}`)
+	}))
+	defer claude.Close()
+	// The Claude client reads its address and its key from the environment.
+	t.Setenv("ANTHROPIC_BASE_URL", claude.URL)
+	t.Setenv("ANTHROPIC_API_KEY", "not-a-real-key")
+	t.Setenv("ANTHROPIC_AUTH_TOKEN", "")
+
+	url, stop := start(t, "-demo", "-coach-timeout", "5s")
+	user := url + "/api/users/demo"
+
+	// A learner with a goal and a path that holds the whole gap.
+	if status, body := call(t, "PUT", user+"/profile", `{"goal": {"template": "go-backend-developer"}}`); status != http.StatusOK {
+		t.Fatalf("save the profile = %d %s", status, body)
+	}
+	_, body := call(t, "GET", user+"/gap", "")
+	var gap struct {
+		Missing []struct {
+			Skill struct {
+				ID   int
+				Name string
+			}
 		}
-	case <-time.After(15 * time.Second):
-		t.Fatal("run did not return after a stop")
+	}
+	if err := json.Unmarshal([]byte(body), &gap); err != nil || len(gap.Missing) == 0 {
+		t.Fatalf("the gap = %s (%v), want missing skills", body, err)
+	}
+	var ids []string
+	golang := 0
+	for _, m := range gap.Missing {
+		ids = append(ids, fmt.Sprint(m.Skill.ID))
+		if m.Skill.Name == "Golang" {
+			golang = m.Skill.ID
+		}
+	}
+	if status, body := call(t, "PUT", user+"/path", `{"skillIds": [`+strings.Join(ids, ",")+`]}`); status != http.StatusOK {
+		t.Fatalf("save the path = %d %s", status, body)
+	}
+	explain := fmt.Sprintf("%s/path/modules/%d/explain", user, golang)
+
+	// Claude answers.
+	status, body := call(t, "POST", explain, "")
+	if status != http.StatusOK || !strings.Contains(body, `"source":"ai"`) || !strings.Contains(body, "Open the Tour of Go.") {
+		t.Fatalf("explain = %d %s, want 200 with Claude's answer", status, body)
+	}
+
+	// The next call fails: the same route still answers, now with rules.
+	if status, body := call(t, "POST", url+"/api/debug/coach/fail-next", ""); status != http.StatusOK {
+		t.Fatalf("fail-next = %d %s, want 200", status, body)
+	}
+	status, body = call(t, "POST", explain, "")
+	if status != http.StatusOK || !strings.Contains(body, `"source":"rules"`) || !strings.Contains(body, `"code":"unavailable"`) {
+		t.Errorf("explain after fail-next = %d %s, want 200 with a rule-made answer", status, body)
+	}
+	if asked != 1 {
+		t.Errorf("Claude was asked %d times, want 1: the failed call must not reach it", asked)
+	}
+
+	// Retry.
+	status, body = call(t, "POST", explain, "")
+	if status != http.StatusOK || !strings.Contains(body, `"source":"ai"`) {
+		t.Errorf("explain on retry = %d %s, want Claude's answer again", status, body)
+	}
+
+	if err := stop(); err != nil {
+		t.Errorf("run after a stop = %v, want nil", err)
 	}
 }
 
@@ -108,6 +223,8 @@ func TestRunFailsOnBadSettings(t *testing.T) {
 			"-db", filepath.Join(t.TempDir(), "test.db"),
 			"-addr", "not an address",
 		}},
+		{"no coach model", []string{"-coach-model", ""}},
+		{"coach without time", []string{"-coach-timeout", "0s"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -123,7 +240,9 @@ func TestRunHelpIsNotAFailure(t *testing.T) {
 	if err := run(context.Background(), []string{"-h"}, &out); err != nil {
 		t.Errorf("run -h = %v, want nil", err)
 	}
-	if !strings.Contains(out.String(), "-addr") {
-		t.Errorf("the usage text does not list the flags: %s", out.String())
+	for _, flagName := range []string{"-addr", "-coach-model", "-coach-timeout", "-demo"} {
+		if !strings.Contains(out.String(), flagName) {
+			t.Errorf("the usage text does not list %s: %s", flagName, out.String())
+		}
 	}
 }

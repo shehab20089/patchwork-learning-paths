@@ -1,8 +1,13 @@
 // Command server runs the learning-path service: the JSON API on top of the
-// rules, with the data in a SQLite file.
+// rules, with the data in a SQLite file and an AI coach that asks Claude.
 //
 // This file only starts things: it reads the settings, connects the parts,
 // serves, and shuts down cleanly. The rules are in internal/learning.
+//
+// The key for Claude is not a setting of this program. The Claude client
+// finds it itself: the ANTHROPIC_API_KEY environment variable, or the
+// sign-in made with "ant auth login". Without one the service still works:
+// the coach then answers with rules.
 package main
 
 import (
@@ -20,6 +25,7 @@ import (
 	"time"
 
 	"github.com/shehab20089/patchwork-learning-paths/internal/catalog"
+	"github.com/shehab20089/patchwork-learning-paths/internal/coach"
 	"github.com/shehab20089/patchwork-learning-paths/internal/httpapi"
 	"github.com/shehab20089/patchwork-learning-paths/internal/learning"
 	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
@@ -42,11 +48,20 @@ func run(ctx context.Context, args []string, logs io.Writer) error {
 	addr := flags.String("addr", "localhost:8080", "address to listen on")
 	dbPath := flags.String("db", "patchwork.db", "path of the SQLite database file (created if missing)")
 	skillsPath := flags.String("skills", "skills.json", "path of the skill graph file")
+	coachModel := flags.String("coach-model", "claude-opus-5-5", `Claude model the AI coach asks, or "off" to run without AI`)
+	coachTimeout := flags.Duration("coach-timeout", 20*time.Second, "time limit for one answer of the AI coach")
+	demo := flags.Bool("demo", false, "add POST /api/debug/coach/fail-next, which makes the next AI call fail")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil // -h printed the usage: that is not a failure
 		}
 		return err
+	}
+	if *coachModel == "" {
+		return errors.New(`-coach-model is empty: give a model id, or "off"`)
+	}
+	if *coachTimeout <= 0 {
+		return fmt.Errorf("-coach-timeout is %s: it must be more than zero", *coachTimeout)
 	}
 
 	// ctx is cancelled on Ctrl+C or when the system asks the program to stop.
@@ -69,22 +84,32 @@ func run(ctx context.Context, args []string, logs io.Writer) error {
 	}
 	defer store.Close()
 
-	service := learning.NewService(learning.NewPlanner(graph, content), store)
+	api := httpapi.Config{
+		Graph:   graph,
+		Catalog: content,
+		Service: learning.NewService(learning.NewPlanner(graph, content), store),
+		Log:     log,
+	}
+	api.Coach, api.FailSwitch = newCoach(*coachModel, *coachTimeout, *demo, graph, log)
+
 	server := &http.Server{
-		Handler: httpapi.New(graph, content, service, log).Handler(),
+		Handler: httpapi.New(api).Handler(),
 		// Time limits, so a slow or stuck caller cannot hold a connection
 		// open for ever.
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
-		WriteTimeout:      30 * time.Second,
-		IdleTimeout:       2 * time.Minute,
+		// An answer may wait for the coach, so it gets more time than the
+		// coach does.
+		WriteTimeout: *coachTimeout + 10*time.Second,
+		IdleTimeout:  2 * time.Minute,
 	}
 
 	listener, err := net.Listen("tcp", *addr)
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", *addr, err)
 	}
-	log.Info("listening", "url", "http://"+listener.Addr().String(), "skills", graph.Len(), "db", *dbPath)
+	log.Info("listening", "url", "http://"+listener.Addr().String(),
+		"skills", graph.Len(), "db", *dbPath, "coach", *coachModel, "demo", api.FailSwitch != nil)
 
 	// Serve blocks, so it runs in its own goroutine and reports back through
 	// the channel. The select below waits for whichever comes first.
@@ -105,4 +130,23 @@ func run(ctx context.Context, args []string, logs io.Writer) error {
 		return fmt.Errorf("shut down: %w", err)
 	}
 	return nil
+}
+
+// newCoach returns the AI coach. For a demo it also returns the switch that
+// makes the next call to the model fail; otherwise the switch is nil.
+func newCoach(modelID string, timeout time.Duration, demo bool, g *skillgraph.Graph, log *slog.Logger) (*coach.Coach, *coach.Switch) {
+	if modelID == "off" {
+		// No model: there is nothing to make fail either.
+		return coach.New(nil, g, timeout, log), nil
+	}
+
+	// The coach only knows the Model interface, so the real model can be
+	// wrapped without the coach noticing.
+	var model coach.Model = coach.NewClaude(modelID)
+	var failSwitch *coach.Switch
+	if demo {
+		failSwitch = coach.NewSwitch(model)
+		model = failSwitch
+	}
+	return coach.New(model, g, timeout, log), failSwitch
 }

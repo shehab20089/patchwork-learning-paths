@@ -1,0 +1,144 @@
+package httpapi
+
+import (
+	"net/http"
+	"slices"
+
+	"github.com/shehab20089/patchwork-learning-paths/internal/coach"
+	"github.com/shehab20089/patchwork-learning-paths/internal/learning"
+	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
+)
+
+// The coach routes answer with status 200 also when the AI model failed:
+// the answer then comes from the rules, "source" says so, and "problem"
+// says why. A screen shows the basic answer in the same place, with Retry.
+// Retry is the same call again.
+
+// problemJSON says why a coach answer comes from the rules.
+type problemJSON struct {
+	Code    coach.Problem `json:"code"`
+	Message string        `json:"message"`
+}
+
+// toProblem returns nil when there is no problem, which is null in JSON.
+func toProblem(p coach.Problem) *problemJSON {
+	if p == coach.ProblemNone {
+		return nil
+	}
+	return &problemJSON{Code: p, Message: p.Message()}
+}
+
+// explanationJSON tells a learner why a module matters and how to begin.
+type explanationJSON struct {
+	Source    coach.Source `json:"source"` // "ai" or "rules"
+	Problem   *problemJSON `json:"problem"`
+	Summary   string       `json:"summary"`
+	Bridges   []bridgeJSON `json:"bridges"`
+	FirstStep string       `json:"firstStep"`
+}
+
+// bridgeJSON ties a skill the learner has to the skill of the module.
+type bridgeJSON struct {
+	From skillJSON `json:"from"`
+	Note string    `json:"note"`
+}
+
+// explainModule answers POST /api/users/{user}/path/modules/{skill}/explain.
+func (a *API) explainModule(w http.ResponseWriter, r *http.Request) error {
+	user, id, err := userAndSkill(r)
+	if err != nil {
+		return err
+	}
+	profile, err := a.service.Profile(r.Context(), user)
+	if err != nil {
+		return err
+	}
+	detail, err := a.service.Module(r.Context(), user, id)
+	if err != nil {
+		return err
+	}
+
+	e := a.coach.Explain(r.Context(), profile, detail)
+	return writeJSON(w, http.StatusOK, explanationJSON{
+		Source:  e.Source,
+		Problem: toProblem(e.Problem),
+		Summary: e.Summary,
+		Bridges: mapSlice(e.Bridges, func(b coach.Bridge) bridgeJSON {
+			return bridgeJSON{From: toSkill(b.From), Note: b.Note}
+		}),
+		FirstStep: e.FirstStep,
+	})
+}
+
+// suggestionJSON is one skill the learner could add to the path.
+type suggestionJSON struct {
+	Source  coach.Source `json:"source"` // "ai" or "rules"
+	Problem *problemJSON `json:"problem"`
+	// Idea is null when there is nothing to suggest.
+	Idea *ideaJSON `json:"idea"`
+}
+
+type ideaJSON struct {
+	Skill  skillJSON `json:"skill"`
+	Stage  stageJSON `json:"stage"`
+	Reason string    `json:"reason"`
+	// Near is the module of the path the idea is tied to.
+	Near skillJSON `json:"near"`
+}
+
+type suggestRequest struct {
+	Exclude []skillgraph.ID `json:"exclude"`
+}
+
+// suggest answers POST /api/users/{user}/coach/suggestion. The body is
+// optional: {"exclude": [1, 2]} lists skills the learner already said no to,
+// so the next idea is a different one. To take the idea, add it to the path
+// with "source": "coach".
+func (a *API) suggest(w http.ResponseWriter, r *http.Request) error {
+	user, err := userOf(r)
+	if err != nil {
+		return err
+	}
+	var req suggestRequest
+	if r.ContentLength != 0 { // the body may be left out
+		if req, err = decode[suggestRequest](w, r); err != nil {
+			return err
+		}
+	}
+
+	profile, err := a.service.Profile(r.Context(), user)
+	if err != nil {
+		return err
+	}
+	path, err := a.service.Path(r.Context(), user)
+	if err != nil {
+		return err
+	}
+	ideas, err := a.service.Ideas(r.Context(), user)
+	if err != nil {
+		return err
+	}
+	ideas = slices.DeleteFunc(ideas, func(idea learning.Idea) bool {
+		return slices.Contains(req.Exclude, idea.Skill.ID)
+	})
+
+	s := a.coach.Suggest(r.Context(), profile, path, ideas)
+	out := suggestionJSON{Source: s.Source, Problem: toProblem(s.Problem)}
+	if s.Idea != nil {
+		out.Idea = &ideaJSON{
+			Skill:  toSkill(s.Idea.Skill),
+			Stage:  a.stage(s.Idea.Stage),
+			Reason: s.Reason,
+			Near:   toSkill(s.Idea.Near),
+		}
+	}
+	return writeJSON(w, http.StatusOK, out)
+}
+
+// failNext answers POST /api/debug/coach/fail-next. The next call to the AI
+// model then fails, so the fallback can be shown. The route exists only when
+// the server was started for a demo.
+func (a *API) failNext(w http.ResponseWriter, _ *http.Request) error {
+	a.failSwitch.FailNext(1)
+	return writeJSON(w, http.StatusOK, map[string]int{"failNext": 1})
+}

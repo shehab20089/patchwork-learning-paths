@@ -38,7 +38,7 @@ The first command should list the commits for that decision. The second should s
 | Stack you built in | Go 1.27 (standard-library HTTP server) |
 | Interface (API, CLI, UI, other) | JSON API (built), with React screens on top (planned) |
 | Coding agent(s) and model(s) | Claude Code with Claude Sonnet 5.5 and Claude Fable 5.2 |
-| LLM used in the agent feature | Not built yet. Planned: Claude through the official Go SDK |
+| LLM used in the agent feature | Claude through the official Go SDK. The model is a setting: `claude-opus-5-5` unless changed |
 | Extensions built, if any | None yet |
 
 ## Decisions
@@ -66,7 +66,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Choice:** `cmd/server` plus `internal/` packages by job: `skillgraph`, `catalog`, `learning` (the rules), `coach`, `sqlite`, `httpapi`. Files inside a package are named by feature. Routing uses the standard library.
 - **Why:** this is the layout in Go's own guide, and the compiler keeps `internal/` private. The rules package imports none of the others, so it can be tested alone. The standard router matches methods and path parts since Go 1.22, which is enough for about 20 routes. I did not take feature folders because the features change each other (profile, then path, then progress), and Go does not compile two packages that import each other. Trade-off: one feature is spread over three packages.
 - **Agent's role:** I asked the agent to research layouts that are popular in Go and to recommend one. Its first explanations were too abstract for me, so I made it explain again with pictures and a walk-through until I could follow one request from start to end. Then I challenged it: my React code is grouped by feature, so why not here? It compared both, and I decided to keep packages by job.
-- **Commits:** `e1bac00`, `f091f69`
+- **Commits:** `e1bac00`, `f091f69`, `60010bd`
 - **Looking back:** answered at the end
 
 ### D3. Write a small catalog by hand for what the skill graph lacks
@@ -135,10 +135,10 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Area:** agent feature
 - **Context:** the agent feature is scored, including when an LLM call fails. A judge may run the service with no key at all.
 - **Options considered:** let the LLM build the path; an LLM chat as the main interface; rules build everything and the LLM adds help in place.
-- **Choice:** the rules build the gap and the path. The coach explains a module with what the learner already knows and suggests changes. Every call has a time limit, Go checks the answer, and on failure the same place shows a rule-based answer with Retry.
-- **Why:** the product never depends on the model being up, and a wrong answer cannot change the path unchecked. Trade-off: the AI part looks smaller than in a chat-first product.
-- **Agent's role:** the agent proposed this split in the plan and I accepted it. A chat that can act on the path may follow as an extension, on the same checked actions.
-- **Commits:** none yet
+- **Choice:** the rules build the gap and the path, and list which skills may be suggested. The coach asks Claude to explain a module with what the learner already knows, and to pick one skill from that list. Every call has a time limit (20 seconds unless changed), Claude must answer in a fixed JSON shape, and Go checks the answer. A bad answer gets one more attempt. On failure the same call answers with rules, says why, and can be retried.
+- **Why:** the product never depends on the model being up, and a wrong answer cannot change the path unchecked. Trade-offs: the AI part looks smaller than in a chat-first product, and a learner with no key waits about a second before the rule-based answer shows.
+- **Agent's role:** the agent proposed this split in the plan and I accepted it. While building, it read the source of the Claude SDK instead of guessing its calls, and a test against a local stand-in for the Claude API caught one wrong guess (which header carries the key). I cannot check the live Claude call from the agent's shell, because the key stays in my own terminal. A chat that can act on the path may follow as an extension, on the same checked actions.
+- **Commits:** `4fbe3be`, `f712af7`
 - **Looking back:** answered at the end
 
 ### D9. SQLite in one file for storage
@@ -156,3 +156,4 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 ## Anything else
 
 - No login. The user id in the URL picks whose data is used (the demo uses `demo`). This is a shortcut for the five-day window: a real service would put sign-in in front of the API.
+- No key is stored. The Claude client reads it from the environment or from the sign-in of Anthropic's command-line tool. The coach does not log the question it sends or the text of the answer it gets, because both can repeat what the learner wrote about themselves.
