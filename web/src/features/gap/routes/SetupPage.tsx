@@ -132,7 +132,13 @@ function CutStep() {
             {t("gap.cut.restore", { count: cutList.removedCount })}
           </Button>
         )}
-        <Button size="xl" className="ms-auto" disabled={count === 0 || isPending} onClick={piece}>
+        {/* Not before the gap is here: the list would hold only what was added by hand. */}
+        <Button
+          size="xl"
+          className="ms-auto"
+          disabled={!gap || count === 0 || isPending}
+          onClick={piece}
+        >
           {isPending ? t("common.saving") : t("gap.cut.piece")}
         </Button>
       </div>

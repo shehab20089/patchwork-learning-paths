@@ -213,15 +213,15 @@
       }
     },
     "brought": {
-      "title": "Skills you started with",
-      "hint": "Skills you already have. Your coach explains new modules with them.",
+      "title": "Skills you have",
+      "hint": "From your profile. Your coach explains new modules with them.",
       "empty": "No skills listed yet. Add them in Profile, and your coach can build on them."
     },
     "done": {
       "cheer": "You did it.",
       "toward": "You finished your path toward",
       "pictureLabel": "Your finished path",
-      "startedWith": "You started with",
+      "profileSkills": "Skills in your profile",
       "skillLine": "{{level}}\u00a0· {{years}}",
       "learned": "What you learned",
       "forGoal_one": "{{count}} for your goal",
@@ -278,8 +278,8 @@
       "chip": "All done",
       "text_one": "Your path toward {{goal}} had one module, and it is done.",
       "text_other": "That was the last one: all {{count}} modules on your path toward {{goal}} are done.",
-      "startedWith_one": "You started with {{count}} skill. See what you added to it.",
-      "startedWith_other": "You started with {{count}} skills. See what you added to them.",
+      "profileSkills_one": "Your profile lists {{count}} skill. See what you added to it.",
+      "profileSkills_other": "Your profile lists {{count}} skills. See what you added to them.",
       "see": "See what you built",
       "pictureLabel_one": "The one module of your path",
       "pictureLabel_other": "All {{count}} modules of your path, put together",

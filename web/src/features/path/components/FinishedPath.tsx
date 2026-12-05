@@ -16,8 +16,8 @@ import { ModuleTag } from "./ModuleTag";
 type FinishedPathProps = {
   /** Every module of the path. All of them are done. */
   modules: PathModule[];
-  /** The skills the learner already had. */
-  startedWith: KnownSkill[];
+  /** The skills of the learner's profile, as it is now. */
+  profileSkills: KnownSkill[];
   /** Play the entrance: the picture swings in and a gold line runs round it. */
   entrance: boolean;
   onEntranceEnd: () => void;
@@ -27,11 +27,16 @@ type FinishedPathProps = {
 const LOOPS = ["14%", "50%", "86%"];
 
 /**
- * The finished path, hung up as one picture: the skills the learner started
- * with next to every module they learned, by stage. A module still opens
+ * The finished path, hung up as one picture: the skills of the learner's
+ * profile next to every module they learned, by stage. A module still opens
  * from its square.
  */
-export function FinishedPath({ modules, startedWith, entrance, onEntranceEnd }: FinishedPathProps) {
+export function FinishedPath({
+  modules,
+  profileSkills,
+  entrance,
+  onEntranceEnd,
+}: FinishedPathProps) {
   const { t, i18n } = useTranslation();
   const openModule = usePathStore((s) => s.openModule);
   const isPhone = useMediaQuery(PHONE_QUERY);
@@ -85,13 +90,13 @@ export function FinishedPath({ modules, startedWith, entrance, onEntranceEnd }: 
         <div className="relative flex gap-4 rounded-[10px] bg-quilt px-[18px] py-5 max-sm:flex-col max-sm:gap-3.5 max-sm:px-2.5 max-sm:py-4">
           <GoldLine inset={7} runAfter={entrance ? 0.95 : undefined} onDone={onEntranceEnd} />
 
-          {startedWith.length > 0 && (
+          {profileSkills.length > 0 && (
             <div className="flex shrink-0 flex-col gap-3.5 border-dashed border-cream/25 px-1 max-sm:border-b-[3px] max-sm:pb-4 sm:w-[196px] sm:border-e-[3px] sm:pe-3">
               <h2 className="m-0 font-display text-lg font-semibold">
-                {t("path.done.startedWith")}
+                {t("path.done.profileSkills")}
               </h2>
               <ul className="m-0 grid list-none grid-cols-2 gap-x-2 gap-y-3 p-0 sm:grid-cols-1 sm:gap-y-3.5">
-                {startedWith.map(({ skill, level, years }) => (
+                {profileSkills.map(({ skill, level, years }) => (
                   <li key={skill.id} className="flex min-w-0 items-center gap-2.5">
                     <QuiltBlock name={skill.name} size={46} fabric="linen" />
                     <span className="flex min-w-0 flex-col">

@@ -14,6 +14,8 @@ export function useRemoveModule() {
     onSuccess: (path, skillId) => {
       queryClient.setQueryData(pathKeys.view(), path);
       queryClient.removeQueries({ queryKey: pathKeys.module(skillId) });
+      // Another module may have waited for this one: its details are old now.
+      return queryClient.invalidateQueries({ queryKey: pathKeys.modules() });
     },
   });
 

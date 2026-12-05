@@ -39,7 +39,7 @@ export function PathMoment({ outcome }: { outcome: Outcome }) {
     outcome.module.skill.id,
     isPhone ? PICTURE_WIDTH.phone : PICTURE_WIDTH.desktop,
   );
-  const skillsBefore = profile?.skills.length ?? 0;
+  const profileSkillCount = profile?.skills.length ?? 0;
 
   return (
     <div className="flex flex-wrap">
@@ -158,9 +158,9 @@ export function PathMoment({ outcome }: { outcome: Outcome }) {
             goal: profile?.goal?.title ?? t("path.noGoalTitle"),
           })}
         </p>
-        {skillsBefore > 0 && (
+        {profileSkillCount > 0 && (
           <p className="m-0 text-[17px] leading-relaxed max-sm:text-base">
-            {t("module.moment.startedWith", { count: skillsBefore })}
+            {t("module.moment.profileSkills", { count: profileSkillCount })}
           </p>
         )}
 

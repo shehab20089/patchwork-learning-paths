@@ -10,6 +10,8 @@ export function useAddModule() {
     mutationFn: pathApi.addModule,
     onSuccess: (path) => {
       queryClient.setQueryData(pathKeys.view(), path);
+      // A module of the path may now wait for the new one: its details are old.
+      return queryClient.invalidateQueries({ queryKey: pathKeys.modules() });
     },
   });
 

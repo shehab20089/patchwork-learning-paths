@@ -99,7 +99,14 @@ export function ChangePreview({ draft, isDirty, isSaving, onKeep }: ChangePrevie
 
       {isDirty && (
         <div className="flex flex-wrap gap-2.5">
-          <Button type="submit" size="lg" className="flex-[1_1_260px]" disabled={isSaving}>
+          {/* Not while the preview above is still the one of an older draft. */}
+          <Button
+            type="submit"
+            size="lg"
+            className="flex-[1_1_260px]"
+            disabled={isSaving || !preview.isCurrent}
+            aria-busy={!preview.isCurrent}
+          >
             {isSaving
               ? t("common.saving")
               : preview.hasChanges

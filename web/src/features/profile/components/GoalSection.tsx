@@ -36,6 +36,8 @@ export function GoalSection({
 
   const change = { shouldDirty: true, shouldValidate: formState.isSubmitted };
   const pickKind = (kind: GoalKind) => {
+    // The kind that is already picked: nothing changes, and the goal stays.
+    if (kind === goal.kind) return;
     setValue("goal.kind", kind, change);
     // The ready-made goals differ per kind, so the old pick no longer shows.
     if (goal.mode === "template") setValue("goal.template", "", change);

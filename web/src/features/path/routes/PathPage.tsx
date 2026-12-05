@@ -77,7 +77,7 @@ export default function PathPage() {
         {isDone ? (
           <FinishedPath
             modules={modules}
-            startedWith={knownSkills}
+            profileSkills={knownSkills}
             entrance={playEntrance}
             onEntranceEnd={endEntrance}
           />

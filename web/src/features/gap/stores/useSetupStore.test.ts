@@ -39,9 +39,24 @@ describe("useSetupStore", () => {
   });
 
   it("puts a removed gap skill back when the learner picks it", () => {
+    useSetupStore.getState().openAddSkill();
     useSetupStore.getState().removeSkill(4);
     useSetupStore.getState().addSkill({ id: 4, name: "Skill 4" });
-    expect(useSetupStore.getState().removedIds).toEqual([]);
+
+    const { removedIds, added, isAddingSkill } = useSetupStore.getState();
+    // It is a gap skill again, not one the learner added by hand.
+    expect({ removedIds, added, isAddingSkill }).toEqual({
+      removedIds: [],
+      added: [],
+      isAddingSkill: false,
+    });
+  });
+
+  it("removes a gap skill that came back with one click", () => {
+    useSetupStore.getState().removeSkill(4);
+    useSetupStore.getState().addSkill({ id: 4, name: "Skill 4" });
+    useSetupStore.getState().removeSkill(4);
+    expect(useSetupStore.getState().removedIds).toEqual([4]);
   });
 
   it("brings back one removed skill and leaves the others out", () => {

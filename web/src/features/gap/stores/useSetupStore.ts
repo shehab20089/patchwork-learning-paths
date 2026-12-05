@@ -44,13 +44,16 @@ export const useSetupStore = create<SetupState>()((set) => ({
         ? { added: s.added.filter((skill) => skill.id !== skillId) }
         : { removedIds: [...s.removedIds.filter((id) => id !== skillId), skillId] },
     ),
-  // Picking a skill that was removed puts it back.
+  // Picking a gap skill that was removed puts it back. It is not an addition:
+  // it would then need two clicks to remove again.
   addSkill: (skill) =>
-    set((s) => ({
-      removedIds: s.removedIds.filter((id) => id !== skill.id),
-      added: s.added.some((other) => other.id === skill.id) ? s.added : [...s.added, skill],
-      isAddingSkill: false,
-    })),
+    set((s) => {
+      if (s.removedIds.includes(skill.id)) {
+        return { removedIds: s.removedIds.filter((id) => id !== skill.id), isAddingSkill: false };
+      }
+      const isAdded = s.added.some((other) => other.id === skill.id);
+      return { added: isAdded ? s.added : [...s.added, skill], isAddingSkill: false };
+    }),
   restoreSkill: (skillId) =>
     set((s) => ({ removedIds: s.removedIds.filter((id) => id !== skillId) })),
   restoreRemoved: () => set({ removedIds: [] }),
