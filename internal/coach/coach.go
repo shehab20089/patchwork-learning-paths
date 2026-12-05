@@ -1,0 +1,187 @@
+// Package coach is the AI coach. It asks a language model for the help the
+// rules cannot give: an explanation of a module in terms of what the learner
+// already knows, and a personal reason for one idea to add to the path.
+//
+// The coach decides nothing. Package learning says what is in a path and
+// what may be added. Every model call has a time limit and its answer is
+// checked in Go. When the model is off, slow, down or wrong, the caller
+// still gets an answer: a basic one made by rules, marked as such.
+package coach
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
+)
+
+// maxAttempts is how often the coach asks the model for one answer. The
+// second attempt is only for an answer that fails the checks.
+const maxAttempts = 2
+
+// Model is the language model behind the coach. It is an interface with one
+// method, so the tests can put a fake in its place and the program can wrap
+// the real one (see Switch).
+type Model interface {
+	// Ask sends one question and returns the answer: JSON text that follows
+	// the schema of the question.
+	Ask(ctx context.Context, q Question) (string, error)
+}
+
+// Question is one request to the model.
+type Question struct {
+	System string         // who the model is and how it must answer
+	Prompt string         // the question, with the facts it needs
+	Schema map[string]any // JSON schema of the answer
+}
+
+// Source says who made an answer.
+type Source string
+
+// The makers of an answer.
+const (
+	SourceAI    Source = "ai"    // the model, and the answer passed the checks
+	SourceRules Source = "rules" // the rules, as a fallback
+)
+
+// Problem says why an answer comes from the rules and not from the model.
+type Problem string
+
+// The reasons for a fallback.
+const (
+	ProblemNone        Problem = ""            // no problem: the model answered
+	ProblemOff         Problem = "off"         // the server runs without a model
+	ProblemTimeout     Problem = "timeout"     // the model did not answer in time
+	ProblemUnavailable Problem = "unavailable" // the call to the model failed
+	ProblemBadAnswer   Problem = "bad_answer"  // the answer did not pass the checks
+)
+
+// Message says in one sentence, for the learner, what went wrong.
+func (p Problem) Message() string {
+	switch p {
+	case ProblemNone:
+		return ""
+	case ProblemOff:
+		return "The AI coach is switched off on this server."
+	case ProblemTimeout:
+		return "The AI coach took too long to answer."
+	case ProblemBadAnswer:
+		return "The AI coach gave an answer that could not be used."
+	default:
+		return "The AI coach could not be reached."
+	}
+}
+
+// Coach answers with the help of a model, and with rules when the model
+// cannot help. It is safe to use from many goroutines.
+type Coach struct {
+	model   Model // nil when the coach is switched off
+	graph   *skillgraph.Graph
+	timeout time.Duration
+	log     *slog.Logger
+}
+
+// New returns a coach. A nil model switches the AI off: every answer then
+// comes from the rules. timeout is the time limit for one answer, all
+// attempts together.
+func New(model Model, g *skillgraph.Graph, timeout time.Duration, log *slog.Logger) *Coach {
+	return &Coach{model: model, graph: g, timeout: timeout, log: log}
+}
+
+// ask sends a question to the model and decodes the answer into a T. check
+// says whether the answer can be used. An answer that fails gets one more
+// attempt. A call that fails does not: the model client already retries
+// what is worth retrying.
+//
+// ask is a function and not a method because Go methods cannot have type
+// parameters.
+func ask[T any](ctx context.Context, c *Coach, what string, q Question, check func(T) error) (T, Problem) {
+	var none T
+	if c.model == nil {
+		return none, ProblemOff
+	}
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+
+	for attempt := 1; attempt <= maxAttempts; attempt++ {
+		text, err := c.model.Ask(ctx, q)
+		if err != nil {
+			problem := ProblemUnavailable
+			if errors.Is(err, context.DeadlineExceeded) {
+				problem = ProblemTimeout
+			}
+			c.log.WarnContext(ctx, "coach: the model call failed", "for", what, "problem", problem, "error", err)
+			return none, problem
+		}
+
+		var answer T
+		err = decodeAnswer(text, &answer)
+		if err == nil {
+			err = check(answer)
+		}
+		if err == nil {
+			return answer, ProblemNone
+		}
+		// The answer itself is not logged: it can repeat what the learner
+		// wrote about themselves.
+		c.log.WarnContext(ctx, "coach: the answer failed the checks", "for", what, "attempt", attempt, "error", err)
+	}
+	return none, ProblemBadAnswer
+}
+
+// decodeAnswer reads the model's JSON answer. It refuses fields that are not
+// in the answer type and anything after the JSON value.
+func decodeAnswer(text string, into any) error {
+	dec := json.NewDecoder(strings.NewReader(text))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(into); err != nil {
+		return fmt.Errorf("the answer is not the JSON that was asked for: %w", err)
+	}
+	if dec.More() {
+		return errors.New("the answer holds more than one JSON value")
+	}
+	return nil
+}
+
+// checkText reports whether a text of an answer is filled in and not longer
+// than limit characters.
+func checkText(name, text string, limit int) error {
+	switch n := utf8.RuneCountInString(strings.TrimSpace(text)); {
+	case n == 0:
+		return fmt.Errorf("%s is empty", name)
+	case n > limit:
+		return fmt.Errorf("%s has %d characters, the limit is %d", name, n, limit)
+	}
+	return nil
+}
+
+// object returns the JSON schema of an object in which every property is
+// required and no other property is allowed.
+func object(properties map[string]any) map[string]any {
+	required := make([]string, 0, len(properties))
+	for name := range properties {
+		required = append(required, name)
+	}
+	// Map order is random in Go. Sort, so the same question is always the
+	// same bytes.
+	slices.Sort(required)
+	return map[string]any{
+		"type":                 "object",
+		"properties":           properties,
+		"required":             required,
+		"additionalProperties": false,
+	}
+}
+
+// str returns the JSON schema of a string, with a note for the model on
+// what to write in it.
+func str(description string) map[string]any {
+	return map[string]any{"type": "string", "description": description}
+}
