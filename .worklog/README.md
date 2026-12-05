@@ -127,7 +127,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Why:** it shows the status of every module at a glance, and a goal change becomes visible: blocks leave, arrive or stay. Trade-off: more front-end work than a list.
 - **Agent's role:** the agent ranked another concept first. I chose this one, and noted two weak points to fix while building: "later" blocks are too faint, and the order is hard to see. Both are fixed in the build: stronger outlines, a number on every block and a "Next up" list.
 - **Commits:** `a22c7c0`
-- **Looking back:** answered at the end
+- **Looking back:** the picture works, the words did not. I had to look up the word "quilt" myself, so on day 2 the text of the screens changed to plain words (path, module, check). The look stayed.
 
 ### D8. The AI coach sits on top of the rules and has a rule-based fallback
 
