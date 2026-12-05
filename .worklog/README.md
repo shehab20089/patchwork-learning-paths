@@ -36,7 +36,7 @@ The first command should list the commits for that decision. The second should s
 | | |
 |---|---|
 | Stack you built in | Go 1.27 (standard-library HTTP server) |
-| Interface (API, CLI, UI, other) | JSON API, with React screens on top (planned) |
+| Interface (API, CLI, UI, other) | JSON API (built), with React screens on top (planned) |
 | Coding agent(s) and model(s) | Claude Code with Claude Sonnet 5.5 and Claude Fable 5.2 |
 | LLM used in the agent feature | Not built yet. Planned: Claude through the official Go SDK |
 | Extensions built, if any | None yet |
@@ -150,9 +150,9 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Choice:** SQLite through Go's standard `database/sql` package, behind a small save-and-load interface.
 - **Why:** nothing to install, no password to keep out of the repo, one command to run. The rules do not know the database, so it can be swapped. Trade-offs: one writer at a time, and not what a large service would use.
 - **Agent's role:** the agent picked SQLite. I stopped it before it built the storage and asked why not SQL Server or MySQL, and whether SQLite would hold for the extensions I plan (MCP, RAG, a chat that acts on the path). It compared them and I agreed.
-- **Commits:** none yet
+- **Commits:** `a1d36fb`
 - **Looking back:** answered at the end
 
 ## Anything else
 
-Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
+- No login. The user id in the URL picks whose data is used (the demo uses `demo`). This is a shortcut for the five-day window: a real service would put sign-in in front of the API.
