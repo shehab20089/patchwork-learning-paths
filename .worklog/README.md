@@ -186,7 +186,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Choice:** the last. Go says when a path is done: it has modules and all of them are done (`done` in the path answer, `pathDone` after "Mark done"). The dialog then shows every module joining into one picture. My path shows the skills the learner started with next to what they learned, and two ways on: add a skill, or set a new goal. When a module is added or opened again, the normal page is back.
 - **Why:** the end of the path is what the learner works for, and it shows start, result and next step on one screen. The browser still decides nothing. Trade-offs: a second look of the main page to keep working, and animation that is switched off for people who ask their system for less motion.
 - **Agent's role:** I raised it as an idea. The agent had a separate design session draw it, showed me the pictures, and built it only after I said yes. Its browser test found two flaws that it fixed: the page stayed scrolled down after the moment, and a stage with two lines of squares lost its striped filling.
-- **Commits:** see the next commit
+- **Commits:** `a177e61`
 - **Looking back:** answered at the end
 
 ## Anything else
