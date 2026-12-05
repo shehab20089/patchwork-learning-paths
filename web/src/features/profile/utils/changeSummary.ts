@@ -18,10 +18,12 @@ export type ChangeSummary = {
   finishedStay: number;
   /** Ticks on modules that leave. Go keeps them in case a module comes back. */
   savedChecks: number;
+  /** Rough hours still to go on the path after the change. Go works them out. */
+  hoursLeft: number;
   hasChanges: boolean;
 };
 
-const EMPTY_CHANGE: PathChange = { added: [], removed: [], kept: [] };
+const EMPTY_CHANGE: PathChange = { added: [], removed: [], kept: [], hoursLeft: 0 };
 
 /** Arranges what Go says about a change. It decides nothing itself. */
 export function toChangeSummary(change: PathChange = EMPTY_CHANGE): ChangeSummary {
@@ -45,6 +47,7 @@ export function toChangeSummary(change: PathChange = EMPTY_CHANGE): ChangeSummar
     removed: change.removed.length,
     finishedStay: change.kept.filter((module) => module.status === "done").length,
     savedChecks: change.removed.reduce((sum, module) => sum + module.checksDone, 0),
+    hoursLeft: change.hoursLeft,
     hasChanges: change.added.length > 0 || change.removed.length > 0,
   };
 }

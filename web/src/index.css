@@ -391,6 +391,14 @@
       repeating-linear-gradient(45deg, rgb(255 255 255 / 0.18) 0 2px, transparent 2px 8px),
       var(--cloth);
   }
+  /* The notches of a size bar: one at every eighth, which is 5 hours. */
+  .size-notches {
+    mask-image: repeating-linear-gradient(
+      90deg,
+      black 0 calc(12.5% - 1.5px),
+      transparent calc(12.5% - 1.5px) 12.5%
+    );
+  }
   /* The plain backing where a row of the finished path has no square. */
   .backing-stripes {
     background: repeating-linear-gradient(

@@ -2,17 +2,18 @@ import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { ErrorState } from "@/components/ErrorState";
-import { HoursNote } from "@/components/HoursNote";
 import { PageLoader } from "@/components/PageLoader";
 import { QuiltBlock } from "@/components/QuiltBlock";
+import { SizeBar } from "@/components/SizeBar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
+import type { ModuleDetail } from "../api/types";
 import { useFinishModule } from "../hooks/useFinishModule";
 import { useModule } from "../hooks/useModule";
 import { usePathStore } from "../stores/usePathStore";
-import { hoursLabel } from "../utils/moduleHours";
+import { BAR_TONE, hoursKindOf } from "../utils/moduleHours";
 import { stateOf, type ModuleState } from "../utils/moduleState";
 import { ModuleOutcome } from "./ModuleOutcome";
 import { ModuleWork } from "./ModuleWork";
@@ -130,8 +131,11 @@ function ModuleSheet({ skillId, knownSkillNames }: { skillId: number; knownSkill
             >
               {t(`path.states.${state}`)}
             </span>
-            <HoursNote>{hoursLabel(t, module)}</HoursNote>
+            <ModuleTime module={module} state={state} />
           </div>
+          {module.status !== "done" && module.hoursLeft > 0 && (
+            <p className="m-0 text-[13px] text-mist">{t("module.hoursNote")}</p>
+          )}
         </div>
 
         {outcome ? (
@@ -146,5 +150,45 @@ function ModuleSheet({ skillId, knownSkillNames }: { skillId: number; knownSkill
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * The time of the open module, beside its status: the size bar, and in words
+ * what is to go, how big the module is, or what it took.
+ */
+function ModuleTime({ module, state }: { module: ModuleDetail; state: ModuleState }) {
+  const { t } = useTranslation();
+  const kind = hoursKindOf(module);
+  if (!kind) return null;
+
+  const nothingLeft = state === "done" || kind === "allTicked";
+
+  return (
+    <>
+      <SizeBar hours={module.hours} hoursLeft={module.hoursLeft} tone={BAR_TONE[state]} />
+      <span className="inline-flex flex-wrap items-baseline gap-x-2 text-sm">
+        {nothingLeft && (
+          <span className="font-semibold text-mint">
+            {t("common.hoursOfLearning", { count: module.hours })}
+          </span>
+        )}
+        {!nothingLeft && kind === "toGo" && (
+          <>
+            <span className="font-semibold text-gold">
+              {t("common.hoursToGo", { count: module.hoursLeft })}
+            </span>
+            {module.hoursLeft < module.hours && (
+              <span className="text-mist">{t("path.hoursOfTotal", { total: module.hours })}</span>
+            )}
+          </>
+        )}
+        {!nothingLeft && kind === "size" && (
+          <span className="font-semibold text-cream">
+            {t("common.hours", { count: module.hours })}
+          </span>
+        )}
+      </span>
+    </>
   );
 }

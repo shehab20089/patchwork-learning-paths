@@ -12,6 +12,7 @@ import { AddSkillDialog } from "@/features/skills";
 import { ROUTER_CONSTANTS } from "@/constants/routerConstants";
 
 import { CutList } from "../components/CutList";
+import { ListHours } from "../components/ListHours";
 import { PatternPreview } from "../components/PatternPreview";
 import { useSavedGap } from "../hooks/useSavedGap";
 import { useSetupStore } from "../stores/useSetupStore";
@@ -71,8 +72,6 @@ function BringStep({ profile }: { profile: Profile }) {
 function CutStep() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { gap, isLoading, error, refetch } = useSavedGap();
-  const { piecePath, isPending } = usePiecePath();
   const { removedIds, added, isAddingSkill } = useSetupStore(
     useShallow((s) => ({
       removedIds: s.removedIds,
@@ -80,9 +79,13 @@ function CutStep() {
       isAddingSkill: s.isAddingSkill,
     })),
   );
+  // Go is told what was left out, and answers with the hours of the list.
+  const { gap, isLoading, error, refetch } = useSavedGap(removedIds);
+  const { piecePath, isPending } = usePiecePath();
   const goToStep = useSetupStore((s) => s.goToStep);
   const removeSkill = useSetupStore((s) => s.removeSkill);
   const addSkill = useSetupStore((s) => s.addSkill);
+  const restoreSkill = useSetupStore((s) => s.restoreSkill);
   const restoreRemoved = useSetupStore((s) => s.restoreRemoved);
   const openAddSkill = useSetupStore((s) => s.openAddSkill);
   const closeAddSkill = useSetupStore((s) => s.closeAddSkill);
@@ -103,6 +106,7 @@ function CutStep() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <StepHeader step={2} title={t("gap.cut.title", { count })} sub={t("gap.cut.sub")} />
+        {gap && <ListHours hours={gap.listHours} addedCount={cutList.added.length} />}
         {gap && gap.have.length > 0 && (
           <span className="self-start rounded-lg border-2 border-mint/40 bg-mint/15 px-3 py-1.5 text-sm font-semibold text-mint">
             {t("gap.covered", { skills: gap.have.map((skill) => skill.name).join(", ") })}
@@ -112,7 +116,7 @@ function CutStep() {
 
       {isLoading && <PageLoader />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
-      {gap && <CutList cutList={cutList} onRemove={removeSkill} />}
+      {gap && <CutList cutList={cutList} onRemove={removeSkill} onRestore={restoreSkill} />}
 
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="link" size="lg" className="px-4" onClick={() => goToStep(1)}>
@@ -122,7 +126,8 @@ function CutStep() {
           <Plus className="size-4" strokeWidth={3} />
           {t("gap.cut.add")}
         </Button>
-        {cutList.removedCount > 0 && (
+        {/* One removed skill has its own "Bring back" in the list. */}
+        {cutList.removedCount > 1 && (
           <Button variant="link" className="text-mist" onClick={restoreRemoved}>
             {t("gap.cut.restore", { count: cutList.removedCount })}
           </Button>

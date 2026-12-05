@@ -4,8 +4,8 @@ import { QuiltBlock } from "@/components/QuiltBlock";
 
 import type { NextStep } from "../api/types";
 import { usePathStore } from "../stores/usePathStore";
-import { hoursLabel } from "../utils/moduleHours";
 import { stateOf } from "../utils/moduleState";
+import { ModuleHours } from "./ModuleHours";
 
 /**
  * What comes next on the path, and why. `steps` is what Go suggests to do
@@ -42,14 +42,12 @@ export function NextUp({ steps }: { steps: NextStep[] }) {
               <span className="flex min-w-0 flex-col">
                 <span className="truncate font-bold">{module.skill.name}</span>
                 <span className="text-[13px] leading-snug text-mist">
-                  {t("path.next.line", {
-                    because: t(`path.next.because.${because}`, {
-                      done: module.checksDone,
-                      total: module.checksTotal,
-                    }),
-                    hours: hoursLabel(t, module),
+                  {t(`path.next.because.${because}`, {
+                    done: module.checksDone,
+                    total: module.checksTotal,
                   })}
                 </span>
+                <ModuleHours module={module} layout="line" />
               </span>
             </button>
           </li>

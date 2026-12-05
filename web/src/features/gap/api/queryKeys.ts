@@ -7,16 +7,16 @@ import { gapApi } from "./gapApi";
 
 export const gapKeys = {
   all: [...learnerKeys.all, "gap"] as const,
-  saved: () => [...gapKeys.all, "saved"] as const,
+  saved: (skip: number[]) => [...gapKeys.all, "saved", skip] as const,
   drafts: () => [...gapKeys.all, "draft"] as const,
   draft: (body: ProfileBody) => [...gapKeys.drafts(), body] as const,
 };
 
 export const gapQueries = {
-  saved: () =>
+  saved: (skip: number[]) =>
     queryOptions({
-      queryKey: gapKeys.saved(),
-      queryFn: gapApi.getSaved,
+      queryKey: gapKeys.saved(skip),
+      queryFn: () => gapApi.getSaved(skip),
     }),
   draft: (body: ProfileBody) =>
     queryOptions({

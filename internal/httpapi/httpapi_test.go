@@ -192,10 +192,12 @@ type (
 	}
 	change struct {
 		Added, Removed, Kept []module
+		HoursLeft            int
 	}
 	gap struct {
-		Hours   int
-		Missing []struct {
+		Hours     int
+		ListHours int
+		Missing   []struct {
 			Skill  skill
 			Stage  stage
 			Hours  int
@@ -350,8 +352,14 @@ func TestDemoStory(t *testing.T) {
 
 	// 2. Gap analysis of the saved profile.
 	s.do("GET", user+"/gap", "", http.StatusOK, &g)
-	if len(g.Missing) != 10 || len(g.Have) != 0 {
-		t.Fatalf("gap = %d missing and %d have, want 10 and 0", len(g.Missing), len(g.Have))
+	if len(g.Missing) != 10 || len(g.Have) != 0 || g.ListHours != 176 {
+		t.Fatalf("gap = %d missing, %d have and %d hours for the list, want 10, 0 and 176", len(g.Missing), len(g.Have), g.ListHours)
+	}
+	// Leaving Microservices and Redis out takes 20 and 8 hours off the list.
+	var shorter gap
+	s.do("GET", fmt.Sprintf("%s/gap?skip=%d,%d", user, s.id("Microservices"), s.id("Redis")), "", http.StatusOK, &shorter)
+	if shorter.Hours != 176 || shorter.ListHours != 148 || len(shorter.Missing) != 10 {
+		t.Errorf("gap with two skills skipped = %d hours, %d for the list and %d missing; want 176, 148 and 10", shorter.Hours, shorter.ListHours, len(shorter.Missing))
 	}
 	var wanted []string
 	for _, m := range g.Missing {
@@ -435,6 +443,11 @@ func TestDemoStory(t *testing.T) {
 	wantNames(t, "preview: new", names(preview.Change.Added), "MongoDB", "AWS", "AWS S3", "AWS Lambda")
 	wantNames(t, "preview: out", names(preview.Change.Removed), "Linux", "SQL", "PostgreSQL", "Redis", "Docker", "Kubernetes")
 	wantNames(t, "preview: stays", names(preview.Change.Kept), "Golang", "REST API", "JWT", "GitHub Actions")
+	// MongoDB 12, REST API 15, JWT 5, AWS 20, GitHub Actions 6, AWS S3 5 and
+	// AWS Lambda 8. Golang is done.
+	if preview.Change.HoursLeft != 71 {
+		t.Errorf("preview: %d hours left after the change, want 71", preview.Change.HoursLeft)
+	}
 	s.do("GET", user+"/path", "", http.StatusOK, &pv)
 	if pv.Progress.ModulesTotal != 10 {
 		t.Fatalf("the preview changed the path: %d modules, want 10", pv.Progress.ModulesTotal)
@@ -522,6 +535,7 @@ func TestErrors(t *testing.T) {
 		{"skill id is not a number", "GET", user + "/path/modules/golang", "", 400, "bad_request"},
 		{"check number is not a number", "PUT", golang + "/checks/one", `{"ticked": true}`, 400, "bad_request"},
 		{"tick without saying ticked", "PUT", golang + "/checks/1", `{}`, 400, "bad_request"},
+		{"skipped skill id is not a number", "GET", user + "/gap?skip=12,docker", "", 400, "bad_request"},
 
 		{"profile with a skill that does not exist", "PUT", user + "/profile",
 			`{"skills": [{"skillId": 9999, "level": "basic", "years": 1}]}`, 400, "invalid"},

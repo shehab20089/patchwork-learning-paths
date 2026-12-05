@@ -44,6 +44,13 @@ describe("useSetupStore", () => {
     expect(useSetupStore.getState().removedIds).toEqual([]);
   });
 
+  it("brings back one removed skill and leaves the others out", () => {
+    useSetupStore.getState().removeSkill(4);
+    useSetupStore.getState().removeSkill(2);
+    useSetupStore.getState().restoreSkill(4);
+    expect(useSetupStore.getState().removedIds).toEqual([2]);
+  });
+
   it("brings back everything that was removed", () => {
     useSetupStore.getState().removeSkill(4);
     useSetupStore.getState().removeSkill(2);

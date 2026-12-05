@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { HoursNote } from "@/components/HoursNote";
 import { QuiltBlock } from "@/components/QuiltBlock";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -66,6 +67,11 @@ export function ChangePreview({ draft, isDirty, isSaving, onKeep }: ChangePrevie
           <span className="rounded-lg bg-mint px-[11px] py-1.5 text-forest">
             {t("profile.preview.finishedStay", { count: preview.finishedStay })}
           </span>
+          {preview.hoursLeft > 0 && (
+            <HoursNote className="rounded-lg border-2 border-gold/50 px-2.5 py-1 font-bold text-gold">
+              {t("profile.preview.hoursAfter", { count: preview.hoursLeft })}
+            </HoursNote>
+          )}
         </div>
       )}
 

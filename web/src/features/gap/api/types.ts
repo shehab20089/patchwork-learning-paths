@@ -18,6 +18,8 @@ export type MissingSkill = {
 export type Gap = {
   /** A rough estimate of the hours all missing skills take together. */
   hours: number;
+  /** The same without the skills the call asked to skip: what the learner's list takes. */
+  listHours: number;
   missing: MissingSkill[];
   /** Skills the goal needs that the learner already has. */
   have: Skill[];

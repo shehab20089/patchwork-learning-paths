@@ -2,6 +2,8 @@ package httpapi
 
 import (
 	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/shehab20089/patchwork-learning-paths/internal/catalog"
 	"github.com/shehab20089/patchwork-learning-paths/internal/learning"
@@ -94,13 +96,16 @@ type changeJSON struct {
 	Added   []moduleJSON `json:"added"`
 	Removed []moduleJSON `json:"removed"`
 	Kept    []moduleJSON `json:"kept"`
+	// HoursLeft is the estimate for what is still to learn after the change.
+	HoursLeft int `json:"hoursLeft"`
 }
 
 func (a *API) toChange(c learning.Change) changeJSON {
 	return changeJSON{
-		Added:   mapSlice(c.Added, a.toModule),
-		Removed: mapSlice(c.Removed, a.toModule),
-		Kept:    mapSlice(c.Kept, a.toModule),
+		Added:     mapSlice(c.Added, a.toModule),
+		Removed:   mapSlice(c.Removed, a.toModule),
+		Kept:      mapSlice(c.Kept, a.toModule),
+		HoursLeft: c.HoursLeft,
 	}
 }
 
@@ -190,6 +195,9 @@ type gapJSON struct {
 	Have    []skillJSON        `json:"have"`
 	// Hours is the estimate for all missing skills together.
 	Hours int `json:"hours"`
+	// ListHours is the estimate without the skills the request skips. It is
+	// the same as Hours when nothing is skipped.
+	ListHours int `json:"listHours"`
 }
 
 type missingSkillJSON struct {
@@ -204,7 +212,9 @@ type missingSkillJSON struct {
 	Hours int `json:"hours"`
 }
 
-func (a *API) toGap(g learning.Gap) gapJSON {
+// toGap turns a gap into JSON. skip lists the missing skills the learner
+// left out of the list.
+func (a *API) toGap(g learning.Gap, skip []skillgraph.ID) gapJSON {
 	return gapJSON{
 		Missing: mapSlice(g.Missing, func(m learning.MissingSkill) missingSkillJSON {
 			out := missingSkillJSON{Skill: toSkill(m.Skill), Stage: a.stage(m.Stage), Reason: m.Reason, Why: m.Why(), Hours: m.Hours}
@@ -214,14 +224,39 @@ func (a *API) toGap(g learning.Gap) gapJSON {
 			}
 			return out
 		}),
-		Have:  mapSlice(g.Have, toSkill),
-		Hours: g.Hours,
+		Have:      mapSlice(g.Have, toSkill),
+		Hours:     g.Hours,
+		ListHours: g.HoursWithout(skip),
 	}
 }
 
+// skipOf reads the optional query "skip": the ids of the missing skills the
+// learner left out, separated by commas.
+func skipOf(r *http.Request) ([]skillgraph.ID, error) {
+	raw := r.URL.Query().Get("skip")
+	if raw == "" {
+		return nil, nil
+	}
+	var skip []skillgraph.ID
+	for part := range strings.SplitSeq(raw, ",") {
+		id, err := strconv.Atoi(part)
+		if err != nil {
+			return nil, badRequestf("the skill id %q in skip is not a number", part)
+		}
+		skip = append(skip, skillgraph.ID(id))
+	}
+	return skip, nil
+}
+
 // getGap answers GET /api/users/{user}/gap: the gap of the saved profile.
+// With ?skip=1,2 the answer also says how many hours the gap takes without
+// those skills, so a screen can show what leaving a skill out saves.
 func (a *API) getGap(w http.ResponseWriter, r *http.Request) error {
 	user, err := userOf(r)
+	if err != nil {
+		return err
+	}
+	skip, err := skipOf(r)
 	if err != nil {
 		return err
 	}
@@ -229,7 +264,7 @@ func (a *API) getGap(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return writeJSON(w, http.StatusOK, a.toGap(gap))
+	return writeJSON(w, http.StatusOK, a.toGap(gap, skip))
 }
 
 // draftGap answers POST /api/users/{user}/gap: the gap of the profile in the
@@ -244,5 +279,5 @@ func (a *API) draftGap(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return writeJSON(w, http.StatusOK, a.toGap(gap))
+	return writeJSON(w, http.StatusOK, a.toGap(gap, nil))
 }

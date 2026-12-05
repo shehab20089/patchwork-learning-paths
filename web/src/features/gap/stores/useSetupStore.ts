@@ -18,6 +18,7 @@ type SetupState = {
   goToStep: (step: SetupStep) => void;
   removeSkill: (skillId: number) => void;
   addSkill: (skill: Skill) => void;
+  restoreSkill: (skillId: number) => void;
   restoreRemoved: () => void;
   openAddSkill: () => void;
   closeAddSkill: () => void;
@@ -50,6 +51,8 @@ export const useSetupStore = create<SetupState>()((set) => ({
       added: s.added.some((other) => other.id === skill.id) ? s.added : [...s.added, skill],
       isAddingSkill: false,
     })),
+  restoreSkill: (skillId) =>
+    set((s) => ({ removedIds: s.removedIds.filter((id) => id !== skillId) })),
   restoreRemoved: () => set({ removedIds: [] }),
   openAddSkill: () => set({ isAddingSkill: true }),
   closeAddSkill: () => set({ isAddingSkill: false }),

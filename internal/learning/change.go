@@ -99,6 +99,9 @@ type Change struct {
 	Removed []ModuleView
 	// Kept lists the modules that stay.
 	Kept []ModuleView
+	// HoursLeft is the estimate for what is still to learn on the path after
+	// the change.
+	HoursLeft int
 }
 
 // PreviewProfile reports what saving the profile would do to the path. It
@@ -177,8 +180,9 @@ func (pl *Planner) diff(old, next Path) Change {
 	}
 	isInPath := make(map[skillgraph.ID]bool)
 
-	var change Change
-	for _, mv := range pl.View(next).Modules {
+	after := pl.View(next)
+	change := Change{HoursLeft: after.HoursLeft}
+	for _, mv := range after.Modules {
 		isInPath[mv.Skill.ID] = true
 		if wasInPath[mv.Skill.ID] {
 			change.Kept = append(change.Kept, mv)

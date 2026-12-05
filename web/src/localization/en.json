@@ -13,8 +13,8 @@
     "stage": "Stage {{number}}: {{name}}",
     "hours_one": "about {{count}} hour",
     "hours_other": "about {{count}} hours",
-    "hoursLeft_one": "about {{count}} hour left",
-    "hoursLeft_other": "about {{count}} hours left",
+    "hoursToGo_one": "about {{count}} hour to go",
+    "hoursToGo_other": "about {{count}} hours to go",
     "hoursOfLearning_one": "about {{count}} hour of learning",
     "hoursOfLearning_other": "about {{count}} hours of learning"
   },
@@ -102,6 +102,8 @@
       "removed_other": "{{count}} removed",
       "finishedStay_one": "{{count}} finished module stays",
       "finishedStay_other": "{{count}} finished modules stay",
+      "hoursAfter_one": "then about {{count}} hour to go",
+      "hoursAfter_other": "then about {{count}} hours to go",
       "savedChecks_one": "The {{count}} check you ticked on a removed module is kept. If the module comes back, so does your tick.",
       "savedChecks_other": "The {{count}} checks you ticked on removed modules are kept. If a module comes back, so do your ticks.",
       "tag": {
@@ -126,6 +128,7 @@
   "gap": {
     "step": "Setup, step {{step}} of {{total}}",
     "covered": "Already covered by your skills: {{skills}}",
+    "hoursNote": "Rough estimates for a developer who already codes in another stack.",
     "bring": {
       "title": "What do you know, and where do you want to go?",
       "sub": "List the skills you have and pick where you want to go. The gap between the two becomes your learning path.",
@@ -141,10 +144,18 @@
       "title_one": "Your list: {{count}} skill to learn",
       "title_other": "Your list: {{count}} skills to learn",
       "sub": "These skills stand between you and your goal. Remove what you do not want, add your own, then build your path.",
-      "emptyStage": "Nothing to learn at this stage.",
       "addedTitle": "Added by you",
       "addedNote": "You added it. It gets its place when the path is built.",
       "remove": "Remove {{skill}} from the list",
+      "addedHours_one": "+ {{count}} skill you added, not estimated yet",
+      "addedHours_other": "+ {{count}} skills you added, not estimated yet",
+      "onlyAdded": "hours come once your path is built",
+      "notEstimated": "not estimated yet",
+      "leftOut": "{{skill}} left out",
+      "saves_one": "about {{count}} hour less",
+      "saves_other": "about {{count}} hours less",
+      "bringBack": "Bring back",
+      "bringBackSkill": "Bring back {{skill}}",
       "add": "Add a skill",
       "restore_one": "Bring back {{count}} removed skill",
       "restore_other": "Bring back {{count}} removed skills",
@@ -156,6 +167,8 @@
     "noGoalTitle": "your goal",
     "progressLabel": "Checks ticked on the whole path",
     "progress": "{{done}} of {{total}} modules done, {{checksDone}} of {{checksTotal}} checks ticked",
+    "hoursOfTotal": "of about {{total}}",
+    "hoursAllTicked": "all checks ticked",
     "legendLabel": "Highlight modules by status",
     "quiltLabel": "Your learning path: one square per module, in rows by stage",
     "states": {
@@ -193,7 +206,6 @@
     "next": {
       "title": "Next up",
       "none": "Nothing is waiting. Add a skill to keep going.",
-      "line": "{{because}} · {{hours}}",
       "because": {
         "in_progress": "Keep going: {{done}} of {{total}} checks done",
         "unlocked": "Just opened up",
@@ -234,6 +246,7 @@
     "close": "Close and go back to my path",
     "blockLabel": "Picture of the module: {{done}} of {{total}} checks done",
     "rounds": "{{done}} of {{total}} checks done",
+    "hoursNote": "A rough estimate. Take the time you need.",
     "hints": {
       "done": "Done. Untick a check if you want to open it again.",
       "doing": "Each check you tick fills one more ring of the square.",

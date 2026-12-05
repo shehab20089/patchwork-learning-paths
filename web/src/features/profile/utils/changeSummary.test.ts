@@ -28,12 +28,14 @@ describe("toChangeSummary", () => {
       removed: 0,
       finishedStay: 0,
       savedChecks: 0,
+      hoursLeft: 0,
       hasChanges: false,
     });
   });
 
   it("groups the modules by stage, lowest stage first", () => {
     const summary = toChangeSummary({
+      hoursLeft: 30,
       kept: [module(1, 2, { status: "done", checksDone: 4 }), module(2, 1)],
       added: [module(3, 1)],
       removed: [module(4, 3, { status: "in_progress", checksDone: 2 })],
@@ -49,6 +51,7 @@ describe("toChangeSummary", () => {
 
   it("counts what is new, what leaves and what is kept", () => {
     const summary = toChangeSummary({
+      hoursLeft: 30,
       kept: [module(1, 2, { status: "done", checksDone: 4 }), module(2, 1)],
       added: [module(3, 1)],
       removed: [module(4, 3, { checksDone: 2 }), module(5, 3, { checksDone: 1 })],
@@ -59,6 +62,7 @@ describe("toChangeSummary", () => {
       removed: 2,
       finishedStay: 1,
       savedChecks: 3,
+      hoursLeft: 30,
       hasChanges: true,
     });
   });

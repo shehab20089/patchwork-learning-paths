@@ -117,6 +117,10 @@ func TestChangeProfileWhenASkillIsLearnedElsewhere(t *testing.T) {
 	}
 	wantNames(t, "removed", moduleNames(change.Removed), "Docker")
 	wantNames(t, "added", moduleNames(change.Added))
+	// The path took 161 hours, and Docker was 12 of them.
+	if change.HoursLeft != 149 {
+		t.Errorf("hours left after the change = %d, want 149", change.HoursLeft)
+	}
 	if len(change.Kept) != 9 {
 		t.Errorf("%d modules kept, want 9", len(change.Kept))
 	}

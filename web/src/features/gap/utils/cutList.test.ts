@@ -15,6 +15,7 @@ function missing(id: number, stage: number): MissingSkill {
 
 const gap: Gap = {
   hours: 40,
+  listHours: 40,
   missing: [missing(1, 1), missing(2, 2), missing(3, 2), missing(4, 3)],
   have: [{ id: 9, name: "Git" }],
 };
@@ -37,10 +38,11 @@ describe("toCutList", () => {
     expect(skillIds).toEqual([1, 2, 3, 4]);
   });
 
-  it("leaves out what the learner removed, and keeps the column", () => {
+  it("marks what the learner removed, and keeps it in its place", () => {
     const cutList = toCutList(gap, [4, 2], []);
 
-    expect(cutList.columns[2]).toEqual({ stage: { number: 3, name: "Stage 3" }, cards: [] });
+    expect(cutList.columns[2].cards).toEqual([{ ...missing(4, 3), isRemoved: true }]);
+    expect(cutList.columns[1].cards.map((card) => card.isRemoved)).toEqual([true, false]);
     expect(cutList.removedCount).toBe(2);
     expect(cutList.skillIds).toEqual([1, 3]);
   });

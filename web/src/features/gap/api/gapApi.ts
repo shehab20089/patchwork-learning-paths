@@ -5,9 +5,14 @@ import axiosInstance from "@/lib/axios";
 import type { Gap } from "./types";
 
 export const gapApi = {
-  /** The gap of the saved profile. */
-  getSaved: async () => {
-    const { data } = await axiosInstance.get<Gap>(`${USER_URL}/gap`);
+  /**
+   * The gap of the saved profile. `skip` lists the missing skills the learner
+   * left out: Go then also says how long the list takes without them.
+   */
+  getSaved: async (skip: number[]) => {
+    const { data } = await axiosInstance.get<Gap>(`${USER_URL}/gap`, {
+      params: skip.length > 0 ? { skip: skip.join(",") } : undefined,
+    });
     return data;
   },
 

@@ -80,12 +80,12 @@ To work on the screens, start the Go server as above and run `npm run dev` in `w
 
 There are two pages, **My path** and **Profile**, plus a short setup on the first visit.
 
-- **Setup** (skill profile and gap analysis): list the skills you have, pick a goal, and see the missing skills while you choose, with about how many hours they take. Then remove or add skills before the path is made.
-- **My path** (learning path and progress): the path is drawn as a patchwork, with one square per module, in the suggested order. Each module says about how many hours it takes, and the top of the page says how many hours are left on the whole path. Open a module to see what to learn and its checks. Each ticked check fills one more ring of its square and takes hours off what is left. Several modules can be in progress at once. Marking a module done shows what it opens up and what comes next.
+- **Setup** (skill profile and gap analysis): list the skills you have, pick a goal, and see the missing skills while you choose, with about how many hours they take. Then remove or add skills before the path is made. The total follows your list: a removed skill takes its hours off and leaves a slot to bring it back.
+- **My path** (learning path and progress): the path is drawn as a patchwork, with one square per module, in the suggested order. Each module has a short bar for its size and says about how many hours it takes, or has left once you started it. The top of the page says how many hours are left on the whole path. Open a module to see what to learn and its checks. Each ticked check fills one more ring of its square and takes hours off what is left. Several modules can be in progress at once. Marking a module done shows what it opens up and what comes next.
 - **Finished path** (the end of the path): when you mark the last module done, all modules join into one picture. My path then shows the skills you started with next to what you learned, and two ways to go on: add a skill or set a new goal. Go decides that a path is done. Add a module or untick a check, and the normal page is back.
 - **Coach** (agent feature): inside a module, "Explain it with what I know" and "Find places to learn this". On My path, "Ask the coach" for one more skill. When the AI cannot answer, the same place shows a basic answer made by rules, says why, and offers a retry.
-- **Time estimates**: the hours are rough numbers written by hand in the catalog (`internal/catalog/catalog.json`), for a developer who already writes software in another stack. A skill without an entry gets 10 hours. Go adds them up and works out what is left. The screens only show them, always as "about".
-- **Profile** (the path changes): change your skills or your goal and see what it does to your path before anything is saved: which modules are new, which leave, and that finished ones stay. At the bottom, **Start over** forgets your skills, your goal, your path and your progress, after asking once. The setup then begins again.
+- **Time estimates**: the hours are rough numbers written by hand in the catalog (`internal/catalog/catalog.json`), for a developer who already writes software in another stack. A skill without an entry gets 10 hours. Go adds them up and works out what is left. The screens only show them, always as "about": a clock marks the time of a whole path or list, and a short bar marks one module (a full bar is 40 hours, with a notch every 5).
+- **Profile** (the path changes): change your skills or your goal and see what it does to your path before anything is saved: which modules are new, which leave, that finished ones stay, and about how many hours are then left. At the bottom, **Start over** forgets your skills, your goal, your path and your progress, after asking once. The setup then begins again.
 
 ## AI coach
 
@@ -131,9 +131,9 @@ Everything is JSON. `{user}` is a short id you pick, for example `demo`: there i
 | `GET /api/skills?q=` | search the skill graph (no `q`: every skill) |
 | `GET /api/goal-templates` | ready-made goals: roles, projects, stacks |
 | `GET /api/users/{user}/profile` | the saved skill profile |
-| `PUT /api/users/{user}/profile` | save the profile; says what changed in the path |
-| `POST /api/users/{user}/profile/preview` | what saving this profile would change; saves nothing |
-| `GET /api/users/{user}/gap` | missing skills for the saved goal, each with its `hours`, and the `hours` of all of them together |
+| `PUT /api/users/{user}/profile` | save the profile; says what changed in the path, and the `hoursLeft` on it after the change |
+| `POST /api/users/{user}/profile/preview` | what saving this profile would change, and the `hoursLeft` after it; saves nothing |
+| `GET /api/users/{user}/gap` | missing skills for the saved goal, each with its `hours`, and the `hours` of all of them together. With `?skip=12,34` (ids of skills you leave out), `listHours` is the total without those |
 | `POST /api/users/{user}/gap` | missing skills for a profile that is not saved yet |
 | `DELETE /api/users/{user}` | start over: forget the profile, the path and the progress of this user |
 | `GET /api/users/{user}/path` | the path: modules, progress, what comes next, `hoursTotal` and `hoursLeft`, and `done` (true when every module is done). Each module has its `hours` and `hoursLeft` |

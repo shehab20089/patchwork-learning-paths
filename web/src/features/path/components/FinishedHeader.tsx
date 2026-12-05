@@ -52,7 +52,7 @@ export function FinishedHeader({ goal, progress, hoursTotal, entrance }: Finishe
           )}
           <PathProgress progress={progress} />
           {hoursTotal > 0 && (
-            <HoursNote className="text-[15px] text-gold">
+            <HoursNote className="text-[15px] text-mint max-sm:w-full">
               {t("common.hoursOfLearning", { count: hoursTotal })}
             </HoursNote>
           )}

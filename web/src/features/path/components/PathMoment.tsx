@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 
+import { HoursNote } from "@/components/HoursNote";
 import { QuiltBlock } from "@/components/QuiltBlock";
 import { Button } from "@/components/ui/button";
 import { DialogTitle } from "@/components/ui/dialog";
@@ -27,7 +28,7 @@ const PICTURE_WIDTH = { desktop: 440, phone: 276 };
  */
 export function PathMoment({ outcome }: { outcome: Outcome }) {
   const { t } = useTranslation();
-  const { modules } = usePath();
+  const { modules, hoursTotal } = usePath();
   const { profile } = useProfile();
   const closeModule = usePathStore((s) => s.closeModule);
   const isPhone = useMediaQuery(PHONE_QUERY);
@@ -130,6 +131,11 @@ export function PathMoment({ outcome }: { outcome: Outcome }) {
           <span className="text-[15px] text-mist">
             {t("module.moment.checks", { done: progress.checksDone, total: progress.checksTotal })}
           </span>
+          {hoursTotal > 0 && (
+            <HoursNote className="text-[15px] text-mint">
+              {t("common.hoursOfLearning", { count: hoursTotal })}
+            </HoursNote>
+          )}
         </div>
       </div>
 

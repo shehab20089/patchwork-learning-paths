@@ -75,7 +75,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Area:** data
 - **Context:** the given skill graph has only an id, a name and a parent for each skill. A learning path also needs an order, stages, what to learn, and a way to tell that a step is done.
 - **Options considered:** let the LLM write the module content when it is asked for; use only the parent links of the graph; write a catalog file by hand for the common skills and give every other skill a general module.
-- **Choice:** a hand-written `catalog.json` that is built into the binary: 8 goal templates and 21 modules, each with a rough number of hours. It uses skill names, not ids, so people can read it. Every other skill gets a general module made from its name. A parent in the graph becomes a "learn this first" link, except for group labels such as DevOps.
+- **Choice:** a hand-written `catalog.json` that is built into the binary: 8 goal templates and 21 modules, each with a rough number of hours. Go adds the hours up: for the path, for what is left, and for the list in the setup when a skill is left out. It uses skill names, not ids, so people can read it. Every other skill gets a general module made from its name. A parent in the graph becomes a "learn this first" link, except for group labels such as DevOps.
 - **Why:** the path must work with no AI at all, because the failing LLM call is scored and a judge may run the service without a key. Fixed content is also easy to test. Trade-offs: the 79 skills without an entry get thin content, and the catalog is one opinion, not a standard.
 - **Agent's role:** the agent proposed the file format and drafted the entries. The checks sit on each module because I had told it earlier that progress belongs to the module, not to a page of its own. The loader checks every name against the graph and refuses loops in the order, so a typo fails the tests.
 - **Commits:** `06a966e`, `8598129`
@@ -123,7 +123,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Area:** interface
 - **Context:** I had the agent explore several design concepts in separate sessions and then rank them.
 - **Options considered:** a plain list of steps; a metro map with one line per goal; a quilt with one block per missing skill.
-- **Choice:** the quilt. Each missing skill is a block, each ticked check sews one more round into it, and the only navigation is My path and Profile.
+- **Choice:** the quilt. Each missing skill is a block, each ticked check sews one more round into it, and the only navigation is My path and Profile. Time is drawn the same way on every screen: a clock for a whole path or list, and a short bar for one module (a full bar is 40 hours).
 - **Why:** it shows the status of every module at a glance, and a goal change becomes visible: blocks leave, arrive or stay. Trade-off: more front-end work than a list.
 - **Agent's role:** the agent ranked another concept first. I chose this one, and noted two weak points to fix while building: "later" blocks are too faint, and the order is hard to see. Both are fixed in the build: stronger outlines, a number on every block and a "Next up" list.
 - **Commits:** `a22c7c0`, `32faee2`

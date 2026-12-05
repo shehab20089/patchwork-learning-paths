@@ -129,6 +129,15 @@ func TestGapHours(t *testing.T) {
 		t.Errorf("first missing skill = %s with %d hours, want Golang with 40", first.Skill.Name, first.Hours)
 	}
 
+	// The learner leaves out Microservices (20) and Redis (8). A skill that
+	// is not in the gap changes nothing.
+	if got := gap.HoursWithout(f.ids("Microservices", "Redis", "Terraform")); got != 148 {
+		t.Errorf("hours without Microservices and Redis = %d, want 148", got)
+	}
+	if got := gap.HoursWithout(nil); got != gap.Hours {
+		t.Errorf("hours with nothing left out = %d, want %d", got, gap.Hours)
+	}
+
 	// MySQL has no entry in the catalog, so it gets the general estimate.
 	general := f.pl.Gap(learning.Profile{
 		Skills: []learning.KnownSkill{{Skill: f.id("SQL"), Level: learning.LevelWorking, Years: 2}},

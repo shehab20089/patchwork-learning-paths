@@ -67,6 +67,7 @@ export default function PathPage() {
         <PathHeader
           goalTitle={profile?.goal?.title}
           progress={progress}
+          hoursTotal={hoursTotal}
           hoursLeft={hoursLeft}
           modules={modules}
         />

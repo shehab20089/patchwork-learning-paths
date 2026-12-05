@@ -1,6 +1,8 @@
 package learning
 
 import (
+	"slices"
+
 	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
 )
 
@@ -41,6 +43,18 @@ type Gap struct {
 	Have []skillgraph.Skill
 	// Hours is the estimate for all missing skills together.
 	Hours int
+}
+
+// HoursWithout is the estimate for the missing skills that are not in skip.
+// It is what the gap takes after the learner left some skills out.
+func (g Gap) HoursWithout(skip []skillgraph.ID) int {
+	hours := 0
+	for _, m := range g.Missing {
+		if !slices.Contains(skip, m.Skill.ID) {
+			hours += m.Hours
+		}
+	}
+	return hours
 }
 
 // Gap lists the skills that are missing for the goal of a profile.

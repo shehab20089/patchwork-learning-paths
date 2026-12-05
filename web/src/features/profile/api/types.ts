@@ -48,6 +48,8 @@ export type PathChange = {
   added: PathModule[];
   removed: PathModule[];
   kept: PathModule[];
+  /** A rough estimate of the hours still to go on the path after the change. */
+  hoursLeft: number;
 };
 
 export type SaveProfileResponse = { profile: Profile; change: PathChange };
