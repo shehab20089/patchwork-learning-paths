@@ -12,6 +12,8 @@ export const pathKeys = {
   module: (skillId: number) => [...pathKeys.modules(), skillId] as const,
   explanations: () => [...learnerKeys.coach(), "explanation"] as const,
   explanation: (skillId: number) => [...pathKeys.explanations(), skillId] as const,
+  resourceLists: () => [...learnerKeys.coach(), "resources"] as const,
+  resources: (skillId: number) => [...pathKeys.resourceLists(), skillId] as const,
 };
 
 export const pathQueries = {
@@ -30,6 +32,14 @@ export const pathQueries = {
       queryKey: pathKeys.explanation(skillId),
       queryFn: () => coachApi.explainModule(skillId),
       // An explanation is asked for by hand and kept until the profile changes.
+      staleTime: Infinity,
+      retry: false,
+    }),
+  resources: (skillId: number) =>
+    queryOptions({
+      queryKey: pathKeys.resources(skillId),
+      queryFn: () => coachApi.findResources(skillId),
+      // Like an explanation: asked for by hand and kept until the profile changes.
       staleTime: Infinity,
       retry: false,
     }),

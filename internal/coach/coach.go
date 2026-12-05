@@ -1,6 +1,7 @@
 // Package coach is the AI coach. It asks a language model for the help the
 // rules cannot give: an explanation of a module in terms of what the learner
-// already knows, and a personal reason for one idea to add to the path.
+// already knows, a personal reason for one idea to add to the path, and pages
+// on the web to learn a module from.
 //
 // The coach decides nothing. Package learning says what is in a path and
 // what may be added. Every model call has a time limit and its answer is
@@ -26,13 +27,19 @@ import (
 // second attempt is only for an answer that fails the checks.
 const maxAttempts = 2
 
-// Model is the language model behind the coach. It is an interface with one
-// method, so the tests can put a fake in its place and the program can wrap
-// the real one (see Switch).
+// Model is the language model behind the coach. It is a small interface, so
+// the tests can put a fake in its place and the program can wrap the real one
+// (see Switch).
 type Model interface {
 	// Ask sends one question and returns the answer: JSON text that follows
 	// the schema of the question.
 	Ask(ctx context.Context, q Question) (string, error)
+	// Search lets the model search the web for what the question asks, and
+	// returns the pages the searches found. What the model writes about them
+	// is not returned: only pages that a search really found count. The
+	// schema of the question is not used. A search that finds no page is an
+	// error.
+	Search(ctx context.Context, q Question) ([]Page, error)
 }
 
 // Question is one request to the model.
@@ -40,6 +47,12 @@ type Question struct {
 	System string         // who the model is and how it must answer
 	Prompt string         // the question, with the facts it needs
 	Schema map[string]any // JSON schema of the answer
+}
+
+// Page is one page that a web search found.
+type Page struct {
+	URL   string
+	Title string
 }
 
 // ErrNoKey is the error of a Model that has no key for its service, or a key
@@ -122,7 +135,8 @@ type Coach struct {
 
 // New returns a coach. A nil model switches the AI off: every answer then
 // comes from the rules. timeout is the time limit for one answer, all
-// attempts together.
+// attempts together. Finding resources takes two steps, a web search and a
+// pick, and each step gets this limit.
 func New(model Model, g *skillgraph.Graph, timeout time.Duration, log *slog.Logger) *Coach {
 	return &Coach{model: model, graph: g, timeout: timeout, log: log}
 }

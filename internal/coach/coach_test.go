@@ -22,6 +22,10 @@ type fakeModel struct {
 	err     error // if set, every call fails with it
 	hang    bool  // if set, every call waits until the time limit ends it
 	asked   []coach.Question
+
+	pages     []coach.Page // what a web search finds
+	searchErr error        // if set, every web search fails with it
+	searched  []coach.Question
 }
 
 func (f *fakeModel) Ask(ctx context.Context, q coach.Question) (string, error) {
@@ -34,6 +38,18 @@ func (f *fakeModel) Ask(ctx context.Context, q coach.Question) (string, error) {
 		return "", f.err
 	}
 	return f.answers[min(len(f.asked), len(f.answers))-1], nil
+}
+
+func (f *fakeModel) Search(ctx context.Context, q coach.Question) ([]coach.Page, error) {
+	f.searched = append(f.searched, q)
+	if f.hang {
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}
+	if f.searchErr != nil {
+		return nil, f.searchErr
+	}
+	return f.pages, nil
 }
 
 // fixture holds an invented learner on the real skill graph and catalog: a

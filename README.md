@@ -20,6 +20,7 @@ The five core capabilities work end to end, on screen and over the API.
 - [x] HTTP API (`internal/httpapi`) and the server program (`cmd/server`)
 - [x] AI coach with a time limit, checked answers and a rule-based fallback (`internal/coach`)
 - [x] Screens (`web/`), served by Go (`internal/webui`)
+- [x] Extension: the coach finds pages on the web to learn a module from (`internal/coach`)
 
 ## Run it locally
 
@@ -59,7 +60,7 @@ Settings, all optional:
 | `-db` | `patchwork.db` | path of the SQLite file |
 | `-skills` | `skills.json` | path of the skill graph file |
 | `-coach-model` | `claude-opus-5-5` | Claude model the AI coach asks, or `off` to run without AI |
-| `-coach-timeout` | `20s` | time limit for one answer of the AI coach |
+| `-coach-timeout` | `20s` | time limit for one answer of the AI coach. Finding resources takes two steps, each with this limit |
 | `-demo` | off | adds a call that makes the next AI call fail, to show the fallback. The screens then show a button for it |
 | `-web` | `web/dist` | folder of the built screens |
 
@@ -81,17 +82,22 @@ There are two pages, **My path** and **Profile**, plus a short setup on the firs
 
 - **Setup** (skill profile and gap analysis): list the skills you have, pick a goal, and see the missing skills while you choose. Then remove or add skills before the path is made.
 - **My path** (learning path and progress): the path is a quilt with one block per module, in the suggested order. Open a block to see what to learn and its checks. Each ticked check sews one round onto the block. Several modules can be in progress at once. Marking a module done shows what it opens up and what comes next.
-- **Coach** (agent feature): inside a module, "Explain it with what I know". On My path, "Ask the coach" for one more skill. When the AI cannot answer, the same place shows a basic answer made by rules, says why, and offers a retry.
+- **Coach** (agent feature): inside a module, "Explain it with what I know" and "Find places to learn this". On My path, "Ask the coach" for one more skill. When the AI cannot answer, the same place shows a basic answer made by rules, says why, and offers a retry.
 - **Profile** (the path changes): change your skills or your goal and see what it does to your path before anything is saved: which modules are new, which leave, and that finished ones stay. At the bottom, **Start over** forgets your skills, your goal, your path and your progress, after asking once. The setup then begins again.
 
 ## AI coach
 
-The coach asks Claude for two things the rules cannot give:
+The coach asks Claude for three things the rules cannot give:
 
 - **Explain a module** with the skills you already have: what carries over, what is different, and what to do first.
 - **Suggest one skill** to add to your path, with a reason that fits you.
+- **Find places to learn a module** (an extension): up to three pages from a web search, each with a reason that fits you.
 
 The rules decide what is possible. Claude only picks and explains. Every call to Claude has a time limit, and Go checks every answer: for example, a suggested skill must be one the rules offered. An answer that fails the checks gets one more attempt, and Claude is told what was wrong with the first.
+
+**A link is never made up.** Finding resources takes two steps. First Claude searches the web, at most twice, and Go keeps the pages the searches found: only `https` addresses, each one once. Then Claude picks among those pages by number and says why each fits. Claude never writes an address, so every link on screen is one a search returned. The search only gets names of skills, and nothing the learner typed. When a step fails, the answer is three ready-made web searches for the skill instead (kind `search`), marked as not from AI.
+
+A web search is billed by Anthropic per search, on top of the tokens ($10 per 1,000 searches when this was written). One click runs at most two. Web search is on for a Claude account unless an administrator switched it off.
 
 **It works without AI.** When Claude is switched off, has no key, is too slow, not reachable or wrong, the same call still answers with status 200. The answer is then a basic one made by the rules, and it says so:
 
@@ -137,12 +143,13 @@ Everything is JSON. `{user}` is a short id you pick, for example `demo`: there i
 | `PUT /api/users/{user}/path/modules/{skill}/checks/{n}` | tick or untick check `n` |
 | `POST /api/users/{user}/path/modules/{skill}/done` | mark a module done; says what opened up and what comes next |
 | `POST /api/users/{user}/path/modules/{skill}/explain` | the coach explains a module with the skills you have |
+| `POST /api/users/{user}/path/modules/{skill}/resources` | the coach finds pages on the web to learn a module from, or ready-made searches when the AI cannot |
 | `POST /api/users/{user}/coach/suggestion` | the coach suggests one skill to add; the optional body `{"exclude": [1, 2]}` lists skills you said no to |
 | `POST /api/debug/coach/fail-next` | only with `-demo`: makes the next AI call fail |
 
 To take a suggestion, add it as a module with `{"skillId": 97, "source": "coach"}`.
 
-A failed call answers with `{"error": {"code": "...", "message": "..."}}` and status 400 (bad input), 404 (not found) or 409 (the module still has open checks). The two coach calls do not fail when the AI does: see "AI coach" above.
+A failed call answers with `{"error": {"code": "...", "message": "..."}}` and status 400 (bad input), 404 (not found) or 409 (the module still has open checks). The coach calls do not fail when the AI does: see "AI coach" above.
 
 ## Layout
 

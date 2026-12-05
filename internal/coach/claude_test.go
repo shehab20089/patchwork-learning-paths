@@ -42,6 +42,11 @@ type fakeClaudeAPI struct {
 				Schema map[string]any
 			}
 		} `json:"output_config"`
+		Tools []struct {
+			Type    string
+			Name    string
+			MaxUses int `json:"max_uses"`
+		}
 	}
 }
 
@@ -173,6 +178,113 @@ func TestClaudeAskWithoutCredentials(t *testing.T) {
 	}
 	if calls != 0 {
 		t.Errorf("the API was called %d times, want 0: without credentials no request is sent", calls)
+	}
+}
+
+// searchMessage is the body of a Claude API answer to a web search. blocks
+// are the content blocks, as JSON.
+func searchMessage(blocks, stopReason string) string {
+	return fmt.Sprintf(`{
+		"id": "msg_test", "type": "message", "role": "assistant", "model": "claude-opus-5-5",
+		"content": [%s],
+		"stop_reason": %q, "stop_sequence": null,
+		"usage": {"input_tokens": 10, "output_tokens": 20}
+	}`, blocks, stopReason)
+}
+
+// The content blocks of an answer with a web search. A search is two blocks:
+// the model's call of the tool, and the result.
+const (
+	searchCall = `{"type": "server_tool_use", "id": "srvtoolu_1", "name": "web_search", "input": {"query": "golang tutorial"}}`
+	searchHit  = `{"type": "web_search_tool_result", "tool_use_id": "srvtoolu_1", "content": [
+		{"type": "web_search_result", "url": "https://go.dev/tour/", "title": "A Tour of Go", "page_age": null, "encrypted_content": "abc"},
+		{"type": "web_search_result", "url": "https://gobyexample.com/", "title": "Go by Example", "page_age": "April 30, 2025", "encrypted_content": "def"}
+	]}`
+	searchMiss = `{"type": "web_search_tool_result", "tool_use_id": "srvtoolu_1",
+		"content": {"type": "web_search_tool_result_error", "error_code": "max_uses_exceeded"}}`
+	// A model can write a link in its text. Search must not return it.
+	searchText = `{"type": "text", "text": "done. See also https://made-up.example/"}`
+)
+
+func TestClaudeSearch(t *testing.T) {
+	api := &fakeClaudeAPI{
+		status: http.StatusOK,
+		body:   searchMessage(strings.Join([]string{searchCall, searchHit, searchCall, searchMiss, searchText}, ","), "end_turn"),
+	}
+	question := coach.Question{System: "You find pages.", Prompt: "The skill to learn: Golang"}
+
+	got, err := api.claude(t).Search(context.Background(), question)
+	if err != nil {
+		t.Fatalf("Search: %v", err)
+	}
+	// Only the pages of the search result count: not the failed search, and
+	// not the link in the model's text.
+	want := []coach.Page{
+		{URL: "https://go.dev/tour/", Title: "A Tour of Go"},
+		{URL: "https://gobyexample.com/", Title: "Go by Example"},
+	}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Errorf("Search = %+v, want %+v", got, want)
+	}
+
+	// What went over the wire.
+	req := api.request
+	if api.path != "/v1/messages" || req.Model != "claude-opus-5-5" {
+		t.Errorf("call to %q with model %q, want /v1/messages with the model of the coach", api.path, req.Model)
+	}
+	if len(req.System) != 1 || req.System[0].Text != "You find pages." ||
+		len(req.Messages) != 1 || req.Messages[0].Content[0].Text != "The skill to learn: Golang" {
+		t.Errorf("system = %+v, messages = %+v; want the texts of the question", req.System, req.Messages)
+	}
+	if len(req.Tools) != 1 || req.Tools[0].Type != "web_search_20250305" || req.Tools[0].Name != "web_search" || req.Tools[0].MaxUses != 2 {
+		t.Errorf("tools = %+v, want the web search tool with at most 2 searches", req.Tools)
+	}
+	// The answer of a search is its pages, so no JSON shape is asked for.
+	if req.OutputConfig.Effort != "low" || req.OutputConfig.Format.Type != "" {
+		t.Errorf("output config = %+v, want low effort and no format", req.OutputConfig)
+	}
+}
+
+func TestClaudeSearchFails(t *testing.T) {
+	tests := []struct {
+		name   string
+		status int
+		body   string
+		want   string // a part of the error text
+		noKey  bool   // the error is coach.ErrNoKey
+	}{
+		{"every search failed", http.StatusOK, searchMessage(searchCall+","+searchMiss+","+searchText, "end_turn"),
+			"the web search failed: max_uses_exceeded", false},
+		{"the model did not search", http.StatusOK, searchMessage(searchText, "end_turn"), "did not search the web", false},
+		{"web search is switched off for the account", http.StatusBadRequest,
+			`{"type": "error", "error": {"type": "invalid_request_error", "message": "web search is not enabled"}}`, "400", false},
+		{"the key is refused", http.StatusUnauthorized,
+			`{"type": "error", "error": {"type": "authentication_error", "message": "invalid x-api-key"}}`, "401", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			api := &fakeClaudeAPI{status: tt.status, body: tt.body}
+			got, err := api.claude(t).Search(context.Background(), coach.Question{Prompt: "p"})
+			if err == nil {
+				t.Fatalf("Search = %+v, want an error", got)
+			}
+			if !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("error = %v, want it to hold %q", err, tt.want)
+			}
+			if got := errors.Is(err, coach.ErrNoKey); got != tt.noKey {
+				t.Errorf("the error is coach.ErrNoKey: %t, want %t (error: %v)", got, tt.noKey, err)
+			}
+		})
+	}
+}
+
+// TestClaudeSearchKeepsPagesOfACutOffAnswer checks that pages count also when
+// the model was stopped before it finished writing.
+func TestClaudeSearchKeepsPagesOfACutOffAnswer(t *testing.T) {
+	api := &fakeClaudeAPI{status: http.StatusOK, body: searchMessage(searchCall+","+searchHit, "pause_turn")}
+	got, err := api.claude(t).Search(context.Background(), coach.Question{Prompt: "p"})
+	if err != nil || len(got) != 2 {
+		t.Errorf("Search = %+v, %v; want the two pages", got, err)
 	}
 }
 

@@ -31,15 +31,32 @@ func (s *Switch) FailNext(n int) {
 
 // Ask fails if a failure is due, and asks the real model otherwise.
 func (s *Switch) Ask(ctx context.Context, q Question) (string, error) {
+	if s.failureDue() {
+		return "", ErrSwitchedOff
+	}
+	return s.next.Ask(ctx, q)
+}
+
+// Search fails if a failure is due, and lets the real model search otherwise.
+func (s *Switch) Search(ctx context.Context, q Question) ([]Page, error) {
+	if s.failureDue() {
+		return nil, ErrSwitchedOff
+	}
+	return s.next.Search(ctx, q)
+}
+
+// failureDue reports whether this call has to fail. If so, it takes one off
+// the count.
+func (s *Switch) failureDue() bool {
 	for {
 		left := s.fails.Load()
 		if left <= 0 {
-			return s.next.Ask(ctx, q)
+			return false
 		}
 		// CompareAndSwap changes the count only if nobody else changed it
 		// in between. If somebody did, look again.
 		if s.fails.CompareAndSwap(left, left-1) {
-			return "", ErrSwitchedOff
+			return true
 		}
 	}
 }

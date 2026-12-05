@@ -68,6 +68,31 @@ export type Explanation = {
   firstStep: string;
 };
 
+/**
+ * What a learning resource is. "search" is a ready-made web search and not a
+ * page: Go gives it when the AI model could not find pages.
+ */
+export type ResourceKind =
+  "docs" | "tutorial" | "course" | "video" | "practice" | "article" | "search";
+
+export type Resource = {
+  kind: ResourceKind;
+  title: string;
+  url: string;
+  /** The host of the address, for example "go.dev". */
+  site: string;
+  /** Why it fits this learner, or what the search looks for. */
+  why: string;
+};
+
+/** Places on the web to learn the skill of a module. */
+export type Resources = {
+  source: CoachSource;
+  problem: CoachProblem | null;
+  /** The one to start with comes first. */
+  resources: Resource[];
+};
+
 export type Idea = { skill: Skill; stage: Stage; reason: string; near: Skill };
 
 /** One skill the learner could add to the path. */

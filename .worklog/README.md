@@ -39,7 +39,7 @@ The first command should list the commits for that decision. The second should s
 | Interface (API, CLI, UI, other) | JSON API, with React screens on top. The Go server serves both |
 | Coding agent(s) and model(s) | Claude Code with Claude Sonnet 5.5 and Claude Fable 5.2 |
 | LLM used in the agent feature | Claude through the official Go SDK. The model is a setting: `claude-opus-5-5` unless changed |
-| Extensions built, if any | None yet |
+| Extensions built, if any | The coach finds pages on the web to learn a module from (D11) |
 
 ## Decisions
 
@@ -163,6 +163,18 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Why:** I can read and fix it quickly, and the split of D6 stays visible in the code. Trade-off: more files than a small demo needs.
 - **Agent's role:** I told the agent to follow my React conventions, which I keep as an agent skill. It wrote every file by hand and did not run or copy the generator script of that skill, because of the rule about earlier own code. It kept the texts in English only, all in one translation file.
 - **Commits:** `a22c7c0`
+- **Looking back:** answered at the end
+
+### D11. Extension: the coach finds learning resources with a web search, and cannot make up a link
+
+- **When:** day 2
+- **Area:** extension (agent feature)
+- **Context:** the five capabilities ask for a path and for progress, not for teaching. A module said what to learn, but not where. I asked whether the app could find resources.
+- **Options considered:** write links by hand for 100 skills; let the LLM name links from memory; let the LLM search the web and answer in one call; search first, then let the LLM pick from the found pages by number.
+- **Choice:** the last. Claude searches the web with its own search tool, at most twice. Go keeps the pages the searches found: only `https`, each once. Then Claude picks up to three by number and says why each fits the learner, and Go checks the picks. The search gets names of skills only, nothing the learner typed. On failure the same call answers with three ready-made web searches for the skill.
+- **Why:** an LLM that writes links from memory can write one that does not exist. Here a shown link is always one a search returned. It works for every skill, with no content to keep up to date. Trade-offs: two model calls, so it takes about 6 to 13 seconds; a search costs money; and the pages are only as good as the search, so some come from little-known sites.
+- **Agent's role:** I asked if it would be effective. The agent said yes, named the risk of made-up links and proposed this design. The Claude docs do not say whether a JSON answer works in the same call as a web search (a search always adds citations, and those are refused with JSON answers). So it split the search and the pick into two calls instead of guessing. It tested through my running server, where I hold the key: 12 runs, 11 with AI, and one that hit the time limit and fell back as designed. The live runs showed two flaws that it fixed: a reason named a check by its number, and the search did not know my goal, so for PostgreSQL it found Node.js pages instead of Go ones.
+- **Commits:** see `git log --grep="Decision: D11"`
 - **Looking back:** answered at the end
 
 ## Anything else

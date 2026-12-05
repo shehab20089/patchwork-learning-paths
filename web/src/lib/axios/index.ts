@@ -9,6 +9,7 @@ import { EnvUtility } from "@/utils/envUtility";
 const axiosInstance = axios.create({
   baseURL: EnvUtility.API_URL,
   // The AI coach may take up to 20 seconds on the server before it answers.
+  // A call that takes longer sets its own limit (see coachApi).
   timeout: 40_000,
   headers: { "Content-Type": "application/json" },
 });

@@ -15,6 +15,10 @@ import (
 // the model's own thinking counts toward the cap too.
 const maxAnswerTokens = 8000
 
+// maxSearches is how often the model may search the web for one question.
+// Each search costs money and time, and two are enough for one skill.
+const maxSearches = 2
+
 // noCredentialsText is in the error of the SDK when it finds no credentials.
 const noCredentialsText = "no Anthropic credentials found"
 
@@ -72,6 +76,65 @@ func (c *Claude) Ask(ctx context.Context, q Question) (string, error) {
 		}
 	}
 	return text.String(), nil
+}
+
+// Search asks the model to search the web and returns the pages the searches
+// found. Claude runs the searches on its own side: one call here holds the
+// searches and their results.
+//
+// The pages come from the result blocks of the search tool, not from the text
+// the model writes afterwards. A model can write a link that does not exist,
+// but it cannot put one into a search result.
+func (c *Claude) Search(ctx context.Context, q Question) ([]Page, error) {
+	message, err := c.client.Messages.New(ctx, anthropic.MessageNewParams{
+		Model:     c.model,
+		MaxTokens: maxAnswerTokens,
+		System:    []anthropic.TextBlockParam{{Text: q.System}},
+		Messages: []anthropic.MessageParam{
+			anthropic.NewUserMessage(anthropic.NewTextBlock(q.Prompt)),
+		},
+		OutputConfig: anthropic.OutputConfigParam{Effort: anthropic.OutputConfigEffortLow},
+		// The basic search tool: the model calls it directly, and each result
+		// is a block of its own in the answer.
+		Tools: []anthropic.ToolUnionParam{{
+			OfWebSearchTool20250305: &anthropic.WebSearchTool20250305Param{
+				MaxUses: anthropic.Int(maxSearches),
+			},
+		}},
+	})
+	if err != nil {
+		if isKeyProblem(err) {
+			return nil, fmt.Errorf("claude: %w: %w", ErrNoKey, err)
+		}
+		return nil, fmt.Errorf("claude: %w", err)
+	}
+
+	var pages []Page
+	var failed []string // the error codes of searches that failed
+	for _, block := range message.Content {
+		result, ok := block.AsAny().(anthropic.WebSearchToolResultBlock)
+		if !ok {
+			continue
+		}
+		// The content of a result is a list of pages, or one error.
+		if code := result.Content.ErrorCode; code != "" {
+			failed = append(failed, string(code))
+			continue
+		}
+		for _, found := range result.Content.OfWebSearchResultBlockArray {
+			pages = append(pages, Page{URL: found.URL, Title: found.Title})
+		}
+	}
+	// The stop reason does not matter here: pages that were found are good,
+	// also when the model was cut off while writing about them.
+	switch {
+	case len(pages) > 0:
+		return pages, nil
+	case len(failed) > 0:
+		return nil, fmt.Errorf("claude: the web search failed: %s", strings.Join(failed, ", "))
+	default:
+		return nil, errors.New("claude: the model did not search the web")
+	}
 }
 
 // isKeyProblem says whether a call failed because of the key: Claude refuses

@@ -252,6 +252,24 @@
       "bridge": "From {{skill}}:",
       "firstStep": "First step:"
     },
+    "resources": {
+      "find": "Find places to learn this",
+      "hint": "Searches the web and picks pages that fit you.",
+      "finding": "Coach is searching the web. This takes about ten seconds…",
+      "fromAi": "AI coach found these",
+      "fromRules": "Ready-made searches, not from AI",
+      "from": "{{kind}} · {{site}}",
+      "newTab": "(opens in a new tab)",
+      "kinds": {
+        "docs": "Docs",
+        "tutorial": "Tutorial",
+        "course": "Course",
+        "video": "Video",
+        "practice": "Practice",
+        "article": "Article",
+        "search": "Search"
+      }
+    },
     "note": {
       "title": "One more block?",
       "intro": "Your coach can look over your quilt and suggest one skill worth adding.",

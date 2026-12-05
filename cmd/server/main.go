@@ -51,7 +51,7 @@ func run(ctx context.Context, args []string, logs io.Writer) error {
 	dbPath := flags.String("db", "patchwork.db", "path of the SQLite database file (created if missing)")
 	skillsPath := flags.String("skills", "skills.json", "path of the skill graph file")
 	coachModel := flags.String("coach-model", "claude-opus-5-5", `Claude model the AI coach asks, or "off" to run without AI`)
-	coachTimeout := flags.Duration("coach-timeout", 20*time.Second, "time limit for one answer of the AI coach")
+	coachTimeout := flags.Duration("coach-timeout", 20*time.Second, "time limit for one answer of the AI coach (finding resources takes two steps, each with this limit)")
 	demo := flags.Bool("demo", false, "add POST /api/debug/coach/fail-next, which makes the next AI call fail")
 	webDir := flags.String("web", "web/dist", "folder of the built screens (made by \"npm run build\" in web)")
 	if err := flags.Parse(args); err != nil {
@@ -113,8 +113,9 @@ func run(ctx context.Context, args []string, logs io.Writer) error {
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		// An answer may wait for the coach, so it gets more time than the
-		// coach does.
-		WriteTimeout: *coachTimeout + 10*time.Second,
+		// coach does. Finding resources takes two steps (a web search, then a
+		// pick), and each has the coach's time limit.
+		WriteTimeout: 2**coachTimeout + 10*time.Second,
 		IdleTimeout:  2 * time.Minute,
 	}
 

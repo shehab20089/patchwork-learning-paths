@@ -73,6 +73,51 @@ func (a *API) explainModule(w http.ResponseWriter, r *http.Request) error {
 	})
 }
 
+// resourcesJSON are places on the web to learn the skill of a module.
+type resourcesJSON struct {
+	Source  coach.Source `json:"source"` // "ai" or "rules"
+	Problem *problemJSON `json:"problem"`
+	// Resources are links, the one to start with first. From the AI they are
+	// pages that a web search found. From the rules they are ready-made web
+	// searches, of kind "search".
+	Resources []resourceJSON `json:"resources"`
+}
+
+type resourceJSON struct {
+	Kind  coach.ResourceKind `json:"kind"`
+	Title string             `json:"title"`
+	URL   string             `json:"url"`
+	Site  string             `json:"site"` // the host of the URL, for example "go.dev"
+	Why   string             `json:"why"`
+}
+
+// findResources answers POST /api/users/{user}/path/modules/{skill}/resources.
+// With the AI it can take two model calls and a web search, so it is slower
+// than the other coach routes.
+func (a *API) findResources(w http.ResponseWriter, r *http.Request) error {
+	user, id, err := userAndSkill(r)
+	if err != nil {
+		return err
+	}
+	profile, err := a.service.Profile(r.Context(), user)
+	if err != nil {
+		return err
+	}
+	detail, err := a.service.Module(r.Context(), user, id)
+	if err != nil {
+		return err
+	}
+
+	found := a.coach.FindResources(r.Context(), profile, detail)
+	return writeJSON(w, http.StatusOK, resourcesJSON{
+		Source:  found.Source,
+		Problem: toProblem(found.Problem),
+		Resources: mapSlice(found.Links, func(link coach.Resource) resourceJSON {
+			return resourceJSON{Kind: link.Kind, Title: link.Title, URL: link.URL, Site: link.Site, Why: link.Why}
+		}),
+	})
+}
+
 // suggestionJSON is one skill the learner could add to the path.
 type suggestionJSON struct {
 	Source  coach.Source `json:"source"` // "ai" or "rules"

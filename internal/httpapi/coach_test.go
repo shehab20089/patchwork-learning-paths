@@ -15,16 +15,29 @@ import (
 )
 
 // fakeModel stands in for the AI model. It explains every module the same
-// way, and for a suggestion it picks the last skill it is offered.
+// way, for a suggestion it picks the last skill it is offered, and its web
+// search always finds the same two pages, of which it picks the second.
 type fakeModel struct {
-	picked  skillgraph.ID // the last skill it suggested
-	prompts []string
+	picked   skillgraph.ID // the last skill it suggested
+	prompts  []string
+	searches []string // the prompts of its web searches
 }
 
 var offeredSkill = regexp.MustCompile(`- number (\d+):`)
 
+func (m *fakeModel) Search(_ context.Context, q coach.Question) ([]coach.Page, error) {
+	m.searches = append(m.searches, q.Prompt)
+	return []coach.Page{
+		{URL: "https://example.com/go-shop", Title: "Buy Go books"},
+		{URL: "https://go.dev/tour/", Title: "A Tour of Go"},
+	}, nil
+}
+
 func (m *fakeModel) Ask(_ context.Context, q coach.Question) (string, error) {
 	m.prompts = append(m.prompts, q.Prompt)
+	if strings.Contains(q.Prompt, "Pages the search found") {
+		return `{"picks": [{"page": 2, "kind": "tutorial", "why": "It teaches Go in the browser, and you know JavaScript."}]}`, nil
+	}
 	if !strings.Contains(q.Prompt, "Skills you may suggest") {
 		return `{
 			"summary": "Go is the language of your goal.",
@@ -64,6 +77,11 @@ type (
 			Reason string
 			Near   skill
 		}
+	}
+	resources struct {
+		Source    string
+		Problem   *problem
+		Resources []struct{ Kind, Title, URL, Site, Why string }
 	}
 )
 
@@ -184,6 +202,58 @@ func TestSuggest(t *testing.T) {
 	}
 }
 
+func TestFindResources(t *testing.T) {
+	model := &fakeModel{}
+	s := newServerWith(t, setup{model: model, demo: true})
+	const user = "/api/users/demo"
+	s.withPath(user)
+	find := fmt.Sprintf("%s/path/modules/%d/resources", user, s.id("Golang"))
+
+	// The model searches and picks one of the two pages the search found.
+	var r resources
+	s.do("POST", find, "", http.StatusOK, &r)
+	if r.Source != "ai" || r.Problem != nil {
+		t.Fatalf("source = %q, problem = %+v; want ai and no problem", r.Source, r.Problem)
+	}
+	if len(r.Resources) != 1 {
+		t.Fatalf("resources = %+v, want the one page the model picked", r.Resources)
+	}
+	got := r.Resources[0]
+	if got.Kind != "tutorial" || got.Title != "A Tour of Go" || got.URL != "https://go.dev/tour/" || got.Site != "go.dev" ||
+		!strings.HasPrefix(got.Why, "It teaches Go in the browser") {
+		t.Errorf("resource = %+v, want the Tour of Go as the search found it, with the model's kind and why", got)
+	}
+	if len(model.searches) != 1 || !strings.Contains(model.searches[0], "The skill to learn: Golang") {
+		t.Errorf("searches = %q, want one for Golang", model.searches)
+	}
+
+	// The model fails: same route, same status, ready-made searches and the reason.
+	s.do("POST", "/api/debug/coach/fail-next", "", http.StatusOK, nil)
+	r = resources{}
+	s.do("POST", find, "", http.StatusOK, &r)
+	if r.Source != "rules" || r.Problem == nil || r.Problem.Code != "unavailable" || !r.Problem.CanRetry {
+		t.Fatalf("after fail-next: source = %q, problem = %+v; want rules and unavailable with a retry", r.Source, r.Problem)
+	}
+	if len(r.Resources) != 3 || r.Resources[0].Kind != "search" ||
+		r.Resources[0].URL != "https://www.google.com/search?q=Golang+official+documentation" {
+		t.Errorf("the basic resources = %+v, want three searches for Golang", r.Resources)
+	}
+
+	// Retry is the same call again.
+	r = resources{}
+	s.do("POST", find, "", http.StatusOK, &r)
+	if r.Source != "ai" || r.Problem != nil {
+		t.Errorf("on retry: source = %q, problem = %+v; want ai again", r.Source, r.Problem)
+	}
+
+	// A module that is not in the path has no resources to find.
+	var apiErr apiError
+	s.do("POST", fmt.Sprintf("%s/path/modules/%d/resources", user, s.id("Vue.js")), "", http.StatusNotFound, &apiErr)
+	if apiErr.Error.Code != "not_found" {
+		t.Errorf("resources of a module that is not in the path: code = %q, want not_found", apiErr.Error.Code)
+	}
+}
+
 // TestCoachWithoutAModel is the service with the AI switched off. Every
 // coach route still answers.
 func TestCoachWithoutAModel(t *testing.T) {
@@ -210,6 +280,15 @@ func TestCoachWithoutAModel(t *testing.T) {
 	}
 	if !strings.HasPrefix(sg.Idea.Reason, "It builds on ") && !strings.HasPrefix(sg.Idea.Reason, "It is part of ") {
 		t.Errorf("reason = %q, want the reason of the rules", sg.Idea.Reason)
+	}
+
+	var r resources
+	s.do("POST", fmt.Sprintf("%s/path/modules/%d/resources", user, s.id("PostgreSQL")), "", http.StatusOK, &r)
+	if r.Source != "rules" || r.Problem == nil || r.Problem.Code != "off" || r.Problem.CanRetry {
+		t.Fatalf("resources: source = %q, problem = %+v; want rules and off, without a retry", r.Source, r.Problem)
+	}
+	if len(r.Resources) != 3 || r.Resources[0].Kind != "search" || r.Resources[0].Title != "PostgreSQL official documentation" {
+		t.Errorf("resources = %+v, want three searches for PostgreSQL", r.Resources)
 	}
 
 	// The demo switch is not there unless the server was started for a demo.

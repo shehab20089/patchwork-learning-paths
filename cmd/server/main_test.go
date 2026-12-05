@@ -302,7 +302,7 @@ func TestRunWithoutAKey(t *testing.T) {
 		t.Errorf("tick a check = %d %s, want 200 with one check done", status, body)
 	}
 
-	// 5. Agent feature. Both coach calls answer with rules and say why. A
+	// 5. Agent feature. Every coach call answers with rules and says why. A
 	// retry would fail the same way, so the answer says not to offer one.
 	type answer struct {
 		Source  string
@@ -311,8 +311,9 @@ func TestRunWithoutAKey(t *testing.T) {
 			Message  string
 			CanRetry bool
 		}
-		Summary string // of an explanation
-		Idea    *struct{ Reason string }
+		Summary   string // of an explanation
+		Idea      *struct{ Reason string }
+		Resources []struct{ Kind, URL string }
 	}
 	for _, tt := range []struct {
 		name, address string
@@ -320,6 +321,9 @@ func TestRunWithoutAKey(t *testing.T) {
 	}{
 		{"explain", golang + "/explain", func(a answer) bool { return a.Summary != "" }},
 		{"suggestion", user + "/coach/suggestion", func(a answer) bool { return a.Idea != nil && a.Idea.Reason != "" }},
+		{"resources", golang + "/resources", func(a answer) bool {
+			return len(a.Resources) > 0 && a.Resources[0].Kind == "search" && strings.HasPrefix(a.Resources[0].URL, "https://")
+		}},
 	} {
 		status, body := call(t, "POST", tt.address, "")
 		var got answer

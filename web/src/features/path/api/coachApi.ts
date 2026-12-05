@@ -1,7 +1,12 @@
 import { USER_URL } from "@/constants/user";
 import axiosInstance from "@/lib/axios";
 
-import type { Explanation, Suggestion } from "./types";
+import type { Explanation, Resources, Suggestion } from "./types";
+
+// Finding resources takes two steps on the server, a web search and a pick,
+// and each may take the coach's whole time limit. So this call waits longer
+// than the others.
+const FIND_RESOURCES_TIMEOUT_MS = 60_000;
 
 // The coach always answers: with the AI model, or by rules when the model
 // fails. "source" says which one it was. To retry, send the same call again.
@@ -9,6 +14,16 @@ export const coachApi = {
   explainModule: async (skillId: number) => {
     const { data } = await axiosInstance.post<Explanation>(
       `${USER_URL}/path/modules/${skillId}/explain`,
+    );
+    return data;
+  },
+
+  /** Asks for pages on the web to learn a module from. */
+  findResources: async (skillId: number) => {
+    const { data } = await axiosInstance.post<Resources>(
+      `${USER_URL}/path/modules/${skillId}/resources`,
+      undefined,
+      { timeout: FIND_RESOURCES_TIMEOUT_MS },
     );
     return data;
   },

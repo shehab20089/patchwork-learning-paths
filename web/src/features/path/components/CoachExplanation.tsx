@@ -1,13 +1,11 @@
 import { Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { ThreadSpinner } from "@/components/ThreadSpinner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { getErrorMessage } from "@/utils/getErrorMessage";
 
 import { useExplainModule } from "../hooks/useExplainModule";
-import { CoachBadge, CoachProblemNote } from "./CoachSource";
+import { CoachBadge, CoachCallFailed, CoachProblemNote, CoachWaiting } from "./CoachSource";
 
 type CoachExplanationProps = {
   skillId: number;
@@ -34,30 +32,8 @@ export function CoachExplanation({ skillId, knownSkillNames }: CoachExplanationP
         ? t("coach.explain.usesMore", { skills: shown, count: more })
         : t("coach.explain.uses", { skills: shown });
 
-  if (isExplaining) {
-    return (
-      <div aria-live="polite" className="flex min-h-[46px] items-center gap-3 px-1">
-        <ThreadSpinner />
-        <span className="font-semibold">{t("coach.explain.asking")}</span>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div
-        role="alert"
-        className="flex animate-fade flex-col gap-2 rounded-xl border-[3px] border-dashed border-rust bg-cream px-3.5 py-3 text-ink"
-      >
-        <span className="text-[15px] font-bold text-brick">
-          {getErrorMessage(error, t("common.unknownError"))}
-        </span>
-        <Button variant="ink" className="h-10 self-start" onClick={explain}>
-          {t("common.tryAgain")}
-        </Button>
-      </div>
-    );
-  }
+  if (isExplaining) return <CoachWaiting text={t("coach.explain.asking")} />;
+  if (error) return <CoachCallFailed error={error} onRetry={explain} />;
 
   if (!explanation) {
     return (

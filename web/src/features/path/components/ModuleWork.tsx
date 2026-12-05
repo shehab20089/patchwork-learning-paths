@@ -9,6 +9,7 @@ import { useSetCheck } from "../hooks/useSetCheck";
 import { useStartModule } from "../hooks/useStartModule";
 import { usePathStore } from "../stores/usePathStore";
 import { CoachExplanation } from "./CoachExplanation";
+import { CoachResources } from "./CoachResources";
 
 type ModuleWorkProps = {
   module: ModuleDetail;
@@ -47,6 +48,7 @@ export function ModuleWork({ module, knownSkillNames, isFinishing, onFinish }: M
       </div>
 
       <CoachExplanation skillId={skillId} knownSkillNames={knownSkillNames} />
+      <CoachResources skillId={skillId} />
 
       <div className="flex flex-col gap-[7px]">
         <h3 className="m-0 text-[15px] font-bold text-gold">{t("module.doneWhen")}</h3>
