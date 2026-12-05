@@ -70,10 +70,13 @@ type NextStep struct {
 
 // Outcome is what marking a module done leads to.
 type Outcome struct {
+	Module   ModuleView // the module that was marked done
 	Progress Progress
 	// Unlocked lists the modules that became ready because this one is done.
 	Unlocked []ModuleView
-	Next     []NextStep
+	// Next lists the modules in progress first, then the unlocked ones. If
+	// there are neither, it lists every module that is ready.
+	Next []NextStep
 	// PathDone is true when every module of the path is done.
 	PathDone bool
 }
@@ -102,25 +105,23 @@ func (pl *Planner) Done(p *Path, id skillgraph.ID) (Outcome, error) {
 		PathDone: view.Progress.ModulesDone == view.Progress.ModulesTotal,
 	}
 	for _, mv := range view.Modules {
+		if mv.Skill.ID == id {
+			out.Module = mv
+		}
 		if mv.Ready && !readyBefore[mv.Skill.ID] {
 			out.Unlocked = append(out.Unlocked, mv)
 		}
 	}
-	out.Next = nextSteps(view, out.Unlocked)
+	out.Next = nextSteps(view.Modules, out.Unlocked)
 	return out, nil
-}
-
-// Next suggests what to do now on a path.
-func (pl *Planner) Next(p Path) []NextStep {
-	return nextSteps(pl.View(p), nil)
 }
 
 // nextSteps lists the modules in progress first, then the ones that were
 // just unlocked. If there are neither, it lists every module that is ready,
 // so the learner is never left without a next step while work remains.
-func nextSteps(view PathView, unlocked []ModuleView) []NextStep {
+func nextSteps(modules, unlocked []ModuleView) []NextStep {
 	var steps []NextStep
-	for _, mv := range view.Modules {
+	for _, mv := range modules {
 		if mv.Status == StatusInProgress {
 			steps = append(steps, NextStep{Module: mv, Because: NextInProgress})
 		}
@@ -131,7 +132,7 @@ func nextSteps(view PathView, unlocked []ModuleView) []NextStep {
 	if len(steps) > 0 {
 		return steps
 	}
-	for _, mv := range view.Modules {
+	for _, mv := range modules {
 		if mv.Ready {
 			steps = append(steps, NextStep{Module: mv, Because: NextReady})
 		}

@@ -144,13 +144,13 @@ func TestNext(t *testing.T) {
 		return out
 	}
 
-	wantNames(t, "next on a fresh path", describe(f.pl.Next(l.Path)),
+	wantNames(t, "next on a fresh path", describe(f.pl.View(l.Path).Next),
 		"Golang (ready)", "Linux (ready)", "SQL (ready)")
 
 	if err := f.pl.Start(&l.Path, f.id("SQL")); err != nil {
 		t.Fatalf("Start: %v", err)
 	}
-	wantNames(t, "next with one module in progress", describe(f.pl.Next(l.Path)), "SQL (in_progress)")
+	wantNames(t, "next with one module in progress", describe(f.pl.View(l.Path).Next), "SQL (in_progress)")
 
 	f.tickAll(&l.Path, "Golang")
 	out, err := f.pl.Done(&l.Path, f.id("Golang"))

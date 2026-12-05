@@ -111,6 +111,9 @@ type PathView struct {
 	// Modules is in path order: by stage, then modules before the ones that
 	// come after them, then by name.
 	Modules []ModuleView
+	// Next suggests what to do now: the modules in progress, or if there are
+	// none, the modules that are ready to start.
+	Next []NextStep
 }
 
 // View works out the order, the progress and the readiness of every module
@@ -154,6 +157,7 @@ func (pl *Planner) View(p Path) PathView {
 			view.Progress.ModulesDone++
 		}
 	}
+	view.Next = nextSteps(view.Modules, nil)
 	return view
 }
 

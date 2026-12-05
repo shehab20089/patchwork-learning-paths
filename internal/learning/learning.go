@@ -10,6 +10,7 @@ package learning
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/shehab20089/patchwork-learning-paths/internal/catalog"
 	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
@@ -48,4 +49,13 @@ func NewPlanner(g *skillgraph.Graph, c *catalog.Catalog) *Planner {
 type Learner struct {
 	Profile Profile
 	Path    Path
+}
+
+// Clone returns a copy that shares no memory with l. A store that keeps
+// learners in memory needs it, because the rules change a Learner in place.
+func (l Learner) Clone() Learner {
+	l.Profile.Skills = slices.Clone(l.Profile.Skills)
+	l.Profile.Goal.Skills = slices.Clone(l.Profile.Goal.Skills)
+	l.Path = l.Path.clone()
+	return l
 }
