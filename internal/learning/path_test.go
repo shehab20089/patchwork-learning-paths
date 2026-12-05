@@ -55,6 +55,55 @@ func TestSetPathAndView(t *testing.T) {
 	}
 }
 
+func TestHours(t *testing.T) {
+	f := newFixture(t)
+	l := f.goBackendLearner()
+
+	// Golang 40, Linux 15, SQL 20, PostgreSQL 15, Redis 8, REST API 15, JWT 5,
+	// Docker 12, GitHub Actions 6 and Kubernetes 25.
+	const total = 161
+	wantLeft := func(when string, want int) {
+		t.Helper()
+		view := f.pl.View(l.Path)
+		if view.HoursTotal != total || view.HoursLeft != want {
+			t.Errorf("%s: %d of %d hours left, want %d of %d", when, view.HoursLeft, view.HoursTotal, want, total)
+		}
+	}
+	tick := func(module string, check int) {
+		t.Helper()
+		if err := f.pl.SetCheck(&l.Path, f.id(module), check, true); err != nil {
+			t.Fatalf("SetCheck(%s, %d): %v", module, check, err)
+		}
+	}
+
+	wantLeft("a new path", total)
+
+	// One of the four checks of Golang: three quarters of its 40 hours are left.
+	tick("Golang", 1)
+	if got := f.module(l.Path, "Golang"); got.Hours != 40 || got.HoursLeft != 30 {
+		t.Errorf("Golang with 1 of 4 checks = %d of %d hours left, want 30 of 40", got.HoursLeft, got.Hours)
+	}
+	wantLeft("after a tick in Golang", total-10)
+
+	// One of the three checks of JWT: two thirds of 5 hours, rounded up.
+	tick("JWT", 1)
+	if got := f.module(l.Path, "JWT").HoursLeft; got != 4 {
+		t.Errorf("JWT with 1 of 3 checks = %d hours left, want 4", got)
+	}
+	wantLeft("after a tick in JWT", total-10-1)
+
+	// A module with every check ticked takes no more time, done or not.
+	f.tickAll(&l.Path, "Golang")
+	wantLeft("after every check of Golang", total-40-1)
+	if _, err := f.pl.Done(&l.Path, f.id("Golang")); err != nil {
+		t.Fatalf("Done: %v", err)
+	}
+	if got := f.module(l.Path, "Golang"); got.Hours != 40 || got.HoursLeft != 0 {
+		t.Errorf("Golang when done = %d of %d hours left, want 0 of 40", got.HoursLeft, got.Hours)
+	}
+	wantLeft("after Golang is done", total-40-1)
+}
+
 func TestSetPathRejectsBadLists(t *testing.T) {
 	f := newFixture(t)
 	l := &learning.Learner{Profile: f.frontEnd("go-backend-developer")}

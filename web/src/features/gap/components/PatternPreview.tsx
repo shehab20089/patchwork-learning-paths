@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { HoursNote } from "@/components/HoursNote";
 import { QuiltBlock } from "@/components/QuiltBlock";
 import type { ProfileBody } from "@/features/profile";
 import { getErrorMessage } from "@/utils/getErrorMessage";
@@ -12,7 +13,7 @@ import { useDraftGap } from "../hooks/useDraftGap";
  */
 export function PatternPreview({ draft }: { draft: ProfileBody }) {
   const { t } = useTranslation();
-  const { missing, have, hasGoal, isLoading, error } = useDraftGap(draft);
+  const { missing, have, hours, hasGoal, isLoading, error } = useDraftGap(draft);
 
   return (
     <section
@@ -25,6 +26,11 @@ export function PatternPreview({ draft }: { draft: ProfileBody }) {
             ? t("gap.pattern.title", { count: missing.length })
             : t("gap.pattern.titleNoGoal")}
         </h2>
+        {hours > 0 && (
+          <HoursNote className="self-start text-gold">
+            {t("common.hoursOfLearning", { count: hours })}
+          </HoursNote>
+        )}
         {have.length > 0 && (
           <p className="m-0 text-sm text-mist">
             {t("gap.covered", { skills: have.map((skill) => skill.name).join(", ") })}

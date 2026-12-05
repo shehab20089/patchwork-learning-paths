@@ -89,6 +89,10 @@ type ModuleView struct {
 	Source      Source
 	ChecksDone  int
 	ChecksTotal int
+	// Hours is the estimate for the whole module, from the catalog. HoursLeft
+	// is what remains of it for this learner.
+	Hours     int
+	HoursLeft int
 	// Ready is true for a module that is not started and waits for nothing.
 	Ready bool
 	// WaitsFor lists the modules of the path that this one is better learned
@@ -117,6 +121,24 @@ type PathView struct {
 	// Done is true when the path has modules and every one of them is done.
 	// It turns false again when a module is added or opened again.
 	Done bool
+	// HoursTotal is the estimate for every module together, and HoursLeft is
+	// what remains of it.
+	HoursTotal int
+	HoursLeft  int
+}
+
+// hoursLeft estimates the time a module still takes. A done module takes
+// none. Any other module takes its hours, cut down by the share of its
+// checks that are ticked and rounded up to a whole hour.
+func hoursLeft(m ModuleView) int {
+	if m.Status == StatusDone {
+		return 0
+	}
+	if m.ChecksTotal == 0 {
+		return m.Hours
+	}
+	open := m.ChecksTotal - m.ChecksDone
+	return (m.Hours*open + m.ChecksTotal - 1) / m.ChecksTotal
 }
 
 // View works out the order, the progress and the readiness of every module
@@ -141,7 +163,9 @@ func (pl *Planner) View(p Path) PathView {
 			Source:      m.Source,
 			ChecksDone:  min(len(m.Ticked), len(sp.content.Checks)),
 			ChecksTotal: len(sp.content.Checks),
+			Hours:       sp.content.Hours,
 		}
+		mv.HoursLeft = hoursLeft(mv)
 		if m.Status != StatusDone {
 			for _, before := range sp.after {
 				if inPath[before].Status != StatusDone {
@@ -156,6 +180,8 @@ func (pl *Planner) View(p Path) PathView {
 		view.Progress.ModulesTotal++
 		view.Progress.ChecksTotal += mv.ChecksTotal
 		view.Progress.ChecksDone += mv.ChecksDone
+		view.HoursTotal += mv.Hours
+		view.HoursLeft += mv.HoursLeft
 		if m.Status == StatusDone {
 			view.Progress.ModulesDone++
 		}

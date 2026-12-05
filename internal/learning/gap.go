@@ -18,6 +18,8 @@ type MissingSkill struct {
 	Skill  skillgraph.Skill
 	Stage  int
 	Reason Reason
+	// Hours is the estimate for learning the skill, from the catalog.
+	Hours int
 	// For is the goal skill that builds on this one. It is set only when
 	// Reason is ReasonParent.
 	For skillgraph.Skill
@@ -37,6 +39,8 @@ type Gap struct {
 	Missing []MissingSkill
 	// Have lists the goal skills the profile already covers, in goal order.
 	Have []skillgraph.Skill
+	// Hours is the estimate for all missing skills together.
+	Hours int
 }
 
 // Gap lists the skills that are missing for the goal of a profile.
@@ -78,6 +82,8 @@ func (pl *Planner) Gap(p Profile) Gap {
 	for _, sp := range pl.arrange(ids) {
 		m := missing[sp.skill.ID]
 		m.Stage = sp.content.Stage
+		m.Hours = sp.content.Hours
+		gap.Hours += m.Hours
 		gap.Missing = append(gap.Missing, m)
 	}
 	return gap

@@ -13,6 +13,9 @@ export function usePath() {
   return {
     modules,
     progress: query.data?.progress ?? NO_PROGRESS,
+    /** Rough hours for the whole path, and for what is still open. Go adds them up. */
+    hoursTotal: query.data?.hoursTotal ?? 0,
+    hoursLeft: query.data?.hoursLeft ?? 0,
     /** What Go suggests to do now, best first. */
     next: query.data?.next ?? [],
     hasPath: modules.length > 0,

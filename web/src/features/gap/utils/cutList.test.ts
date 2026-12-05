@@ -7,12 +7,14 @@ function missing(id: number, stage: number): MissingSkill {
   return {
     skill: { id, name: `Skill ${id}` },
     stage: { number: stage, name: `Stage ${stage}` },
+    hours: 10,
     reason: "goal",
     why: "Your goal needs it.",
   };
 }
 
 const gap: Gap = {
+  hours: 40,
   missing: [missing(1, 1), missing(2, 2), missing(3, 2), missing(4, 3)],
   have: [{ id: 9, name: "Git" }],
 };

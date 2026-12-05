@@ -17,6 +17,10 @@ type moduleJSON struct {
 	Source      learning.Source `json:"source"`
 	ChecksDone  int             `json:"checksDone"`
 	ChecksTotal int             `json:"checksTotal"`
+	// Hours is the estimate for the whole module. HoursLeft is what remains
+	// of it: less for every ticked check, and 0 once the module is done.
+	Hours     int `json:"hours"`
+	HoursLeft int `json:"hoursLeft"`
 	// Ready is true for a module that is not started and waits for nothing.
 	Ready bool `json:"ready"`
 	// WaitsFor is advice: the modules this one is better learned after.
@@ -31,6 +35,8 @@ func (a *API) toModule(m learning.ModuleView) moduleJSON {
 		Source:      m.Source,
 		ChecksDone:  m.ChecksDone,
 		ChecksTotal: m.ChecksTotal,
+		Hours:       m.Hours,
+		HoursLeft:   m.HoursLeft,
 		Ready:       m.Ready,
 		WaitsFor:    mapSlice(m.WaitsFor, toSkill),
 	}
@@ -69,14 +75,19 @@ type pathJSON struct {
 	Next     []nextStepJSON `json:"next"`
 	// Done is true when there are modules and every one of them is done.
 	Done bool `json:"done"`
+	// HoursTotal and HoursLeft add up the estimates of the modules.
+	HoursTotal int `json:"hoursTotal"`
+	HoursLeft  int `json:"hoursLeft"`
 }
 
 func (a *API) toPath(v learning.PathView) pathJSON {
 	return pathJSON{
-		Progress: toProgress(v.Progress),
-		Modules:  mapSlice(v.Modules, a.toModule),
-		Next:     mapSlice(v.Next, a.toNextStep),
-		Done:     v.Done,
+		Progress:   toProgress(v.Progress),
+		Modules:    mapSlice(v.Modules, a.toModule),
+		Next:       mapSlice(v.Next, a.toNextStep),
+		Done:       v.Done,
+		HoursTotal: v.HoursTotal,
+		HoursLeft:  v.HoursLeft,
 	}
 }
 

@@ -188,6 +188,8 @@ func (a *API) previewProfile(w http.ResponseWriter, r *http.Request) error {
 type gapJSON struct {
 	Missing []missingSkillJSON `json:"missing"`
 	Have    []skillJSON        `json:"have"`
+	// Hours is the estimate for all missing skills together.
+	Hours int `json:"hours"`
 }
 
 type missingSkillJSON struct {
@@ -198,19 +200,22 @@ type missingSkillJSON struct {
 	// "parent".
 	For *skillJSON `json:"for,omitempty"`
 	Why string     `json:"why"`
+	// Hours is the estimate for learning this skill.
+	Hours int `json:"hours"`
 }
 
 func (a *API) toGap(g learning.Gap) gapJSON {
 	return gapJSON{
 		Missing: mapSlice(g.Missing, func(m learning.MissingSkill) missingSkillJSON {
-			out := missingSkillJSON{Skill: toSkill(m.Skill), Stage: a.stage(m.Stage), Reason: m.Reason, Why: m.Why()}
+			out := missingSkillJSON{Skill: toSkill(m.Skill), Stage: a.stage(m.Stage), Reason: m.Reason, Why: m.Why(), Hours: m.Hours}
 			if m.Reason == learning.ReasonParent {
 				goalSkill := toSkill(m.For)
 				out.For = &goalSkill
 			}
 			return out
 		}),
-		Have: mapSlice(g.Have, toSkill),
+		Have:  mapSlice(g.Have, toSkill),
+		Hours: g.Hours,
 	}
 }
 

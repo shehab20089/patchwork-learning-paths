@@ -26,6 +26,8 @@ export function useDraftGap(draft: ProfileBody) {
   return {
     missing: hasGoal ? (query.data?.missing ?? []) : [],
     have: hasGoal ? (query.data?.have ?? []) : [],
+    /** Rough hours for all missing skills together, as Go adds them up. */
+    hours: hasGoal ? (query.data?.hours ?? 0) : 0,
     hasGoal,
     isLoading: query.isLoading,
     error: hasGoal ? query.error : null,

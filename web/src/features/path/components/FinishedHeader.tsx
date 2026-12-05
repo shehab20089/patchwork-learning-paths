@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { HoursNote } from "@/components/HoursNote";
 import type { Goal } from "@/features/profile";
 import { cn } from "@/lib/utils";
 
@@ -11,12 +12,14 @@ type FinishedHeaderProps = {
   /** The goal of the learner. Missing while the profile is loading. */
   goal?: Goal | null;
   progress: Progress;
+  /** Rough hours of all modules together, as Go adds them up. */
+  hoursTotal: number;
   /** Let the tick drop on, as part of the entrance. */
   entrance: boolean;
 };
 
 /** The top of My path once every module is done: the goal, with a big tick. */
-export function FinishedHeader({ goal, progress, entrance }: FinishedHeaderProps) {
+export function FinishedHeader({ goal, progress, hoursTotal, entrance }: FinishedHeaderProps) {
   const { t } = useTranslation();
 
   return (
@@ -48,6 +51,11 @@ export function FinishedHeader({ goal, progress, entrance }: FinishedHeaderProps
             </span>
           )}
           <PathProgress progress={progress} />
+          {hoursTotal > 0 && (
+            <HoursNote className="text-[15px] text-gold">
+              {t("common.hoursOfLearning", { count: hoursTotal })}
+            </HoursNote>
+          )}
         </div>
       </div>
     </div>

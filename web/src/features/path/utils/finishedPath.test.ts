@@ -12,6 +12,8 @@ function module(id: number, overrides: Partial<PathModule> = {}): PathModule {
     source: "goal",
     checksDone: 3,
     checksTotal: 3,
+    hours: 10,
+    hoursLeft: 10,
     ready: false,
     waitsFor: [],
     ...overrides,

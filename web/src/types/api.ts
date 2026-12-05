@@ -18,6 +18,10 @@ export type PathModule = {
   source: ModuleSource;
   checksDone: number;
   checksTotal: number;
+  /** A rough estimate of the hours the whole module takes. */
+  hours: number;
+  /** The hours still to go. They shrink with every ticked check. */
+  hoursLeft: number;
   /** Not started, and waiting for nothing. */
   ready: boolean;
   /** Advice only: modules this one is better learned after. */

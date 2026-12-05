@@ -26,7 +26,8 @@ import { usePathStore } from "../stores/usePathStore";
  * what the learner started with, what they learned, and what they can do now.
  */
 export default function PathPage() {
-  const { modules, progress, next, isDone, isLoading, error, refetch } = usePath();
+  const { modules, progress, hoursTotal, hoursLeft, next, isDone, isLoading, error, refetch } =
+    usePath();
   const { profile } = useProfile();
   const { addModule } = useAddModule();
   const isAddingSkill = usePathStore((s) => s.isAddingSkill);
@@ -56,9 +57,19 @@ export default function PathPage() {
   return (
     <main className="mx-auto flex max-w-[1264px] flex-col gap-3.5 px-6 pt-3.5 pb-8">
       {isDone ? (
-        <FinishedHeader goal={profile?.goal} progress={progress} entrance={playEntrance} />
+        <FinishedHeader
+          goal={profile?.goal}
+          progress={progress}
+          hoursTotal={hoursTotal}
+          entrance={playEntrance}
+        />
       ) : (
-        <PathHeader goalTitle={profile?.goal?.title} progress={progress} modules={modules} />
+        <PathHeader
+          goalTitle={profile?.goal?.title}
+          progress={progress}
+          hoursLeft={hoursLeft}
+          modules={modules}
+        />
       )}
 
       <div className="flex flex-wrap items-start gap-6">

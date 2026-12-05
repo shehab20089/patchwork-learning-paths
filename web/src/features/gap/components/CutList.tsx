@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { HoursNote } from "@/components/HoursNote";
 import { QuiltBlock } from "@/components/QuiltBlock";
 import { Button } from "@/components/ui/button";
 import type { Skill } from "@/types/api";
@@ -35,6 +36,7 @@ export function CutList({ cutList, onRemove }: CutListProps) {
                 key={card.skill.id}
                 skill={card.skill}
                 note={card.why}
+                hours={card.hours}
                 onRemove={() => onRemove(card.skill.id)}
               />
             ))}
@@ -64,9 +66,15 @@ export function CutList({ cutList, onRemove }: CutListProps) {
   );
 }
 
-type PaperCardProps = { skill: Skill; note: string; onRemove: () => void };
+type PaperCardProps = {
+  skill: Skill;
+  note: string;
+  /** Rough hours to learn the skill. Go gives them for the skills of the gap. */
+  hours?: number;
+  onRemove: () => void;
+};
 
-function PaperCard({ skill, note, onRemove }: PaperCardProps) {
+function PaperCard({ skill, note, hours, onRemove }: PaperCardProps) {
   const { t } = useTranslation();
 
   return (
@@ -75,6 +83,11 @@ function PaperCard({ skill, note, onRemove }: PaperCardProps) {
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-[17px] leading-tight font-bold">{skill.name}</span>
         <span className="text-sm leading-snug text-slate">{note}</span>
+        {hours !== undefined && (
+          <HoursNote className="self-start text-[13px] text-ink/70">
+            {t("common.hours", { count: hours })}
+          </HoursNote>
+        )}
       </span>
       <Button
         variant="ink-outline"

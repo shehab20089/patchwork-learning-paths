@@ -70,8 +70,8 @@ func TestDefault(t *testing.T) {
 	}
 
 	m, ok := c.Module(id(t, g, "Golang"))
-	if !ok || m.General || m.Stage != 1 || len(m.Checks) != 4 {
-		t.Errorf("Module(Golang) = %+v, %v; want a hand-written stage 1 module with 4 checks", m, ok)
+	if !ok || m.General || m.Stage != 1 || len(m.Checks) != 4 || m.Hours != 40 {
+		t.Errorf("Module(Golang) = %+v, %v; want a hand-written stage 1 module with 4 checks and 40 hours", m, ok)
 	}
 	if _, ok := c.Module(99999); ok {
 		t.Errorf("Module(99999) found, want not found")
@@ -115,6 +115,9 @@ func TestGeneralModule(t *testing.T) {
 	if m.Stage != 2 {
 		t.Errorf("Stage = %d, want 2", m.Stage)
 	}
+	if m.Hours != 10 {
+		t.Errorf("Hours = %d, want the general estimate of 10", m.Hours)
+	}
 	if len(m.Learn) == 0 || len(m.Checks) == 0 {
 		t.Fatalf("general module has %d learn points and %d checks, want some of each", len(m.Learn), len(m.Checks))
 	}
@@ -143,7 +146,7 @@ func doc(goals, modules string) string {
 }
 
 func module(skill string, stage int, after string) string {
-	return fmt.Sprintf(`{"skill": %q, "stage": %d, "after": [%s], "learn": ["a"], "checks": ["b"]}`, skill, stage, after)
+	return fmt.Sprintf(`{"skill": %q, "stage": %d, "hours": 5, "after": [%s], "learn": ["a"], "checks": ["b"]}`, skill, stage, after)
 }
 
 func TestParseRejectsBadCatalogs(t *testing.T) {
@@ -171,6 +174,7 @@ func TestParseRejectsBadCatalogs(t *testing.T) {
 		{"module listed twice", doc("", module("Go", 1, "")+","+module("Go", 1, "")), "listed twice"},
 		{"module with an unknown stage", doc("", module("Go", 9, "")), "unknown stage 9"},
 		{"module without checks", doc("", `{"skill": "Go", "stage": 1, "learn": ["a"], "checks": []}`), "at least one"},
+		{"module without hours", doc("", `{"skill": "Go", "stage": 1, "learn": ["a"], "checks": ["b"]}`), "at least 1 hour"},
 		{"module after itself", doc("", module("Go", 1, `"Go"`)), "comes after itself"},
 		{"after links in a loop", doc("", module("Go", 1, `"SQL"`)+","+module("SQL", 1, `"Go"`)), "form a loop"},
 		{"after a module from a later stage", doc("", module("Go", 1, `"SQL"`)+","+module("SQL", 2, "")), "later stage"},
@@ -204,5 +208,8 @@ func TestParseAcceptsASmallCatalog(t *testing.T) {
 	m, _ := c.Module(3)
 	if want := []skillgraph.ID{1, 2}; !slices.Equal(m.After, want) {
 		t.Errorf("Module(PostgreSQL).After = %v, want %v (Go from the entry, then the parent SQL)", m.After, want)
+	}
+	if m.Hours != 5 {
+		t.Errorf("Module(PostgreSQL).Hours = %d, want 5", m.Hours)
 	}
 }

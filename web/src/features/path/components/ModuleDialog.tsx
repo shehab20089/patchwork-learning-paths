@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { ErrorState } from "@/components/ErrorState";
+import { HoursNote } from "@/components/HoursNote";
 import { PageLoader } from "@/components/PageLoader";
 import { QuiltBlock } from "@/components/QuiltBlock";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { useFinishModule } from "../hooks/useFinishModule";
 import { useModule } from "../hooks/useModule";
 import { usePathStore } from "../stores/usePathStore";
+import { hoursLabel } from "../utils/moduleHours";
 import { stateOf, type ModuleState } from "../utils/moduleState";
 import { ModuleOutcome } from "./ModuleOutcome";
 import { ModuleWork } from "./ModuleWork";
@@ -122,14 +124,14 @@ function ModuleSheet({ skillId, knownSkillNames }: { skillId: number; knownSkill
           <DialogTitle className="text-[34px] leading-[1.1]">
             {outcome ? t("module.outcome.title", { skill: module.skill.name }) : module.skill.name}
           </DialogTitle>
-          <span
-            className={cn(
-              "self-start rounded-full px-[11px] py-1 text-sm font-bold text-ink",
-              CHIP[state],
-            )}
-          >
-            {t(`path.states.${state}`)}
-          </span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span
+              className={cn("rounded-full px-[11px] py-1 text-sm font-bold text-ink", CHIP[state])}
+            >
+              {t(`path.states.${state}`)}
+            </span>
+            <HoursNote>{hoursLabel(t, module)}</HoursNote>
+          </div>
         </div>
 
         {outcome ? (

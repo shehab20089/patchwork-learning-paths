@@ -160,6 +160,8 @@ type (
 		Source      string
 		ChecksDone  int
 		ChecksTotal int
+		Hours       int
+		HoursLeft   int
 		Ready       bool
 		WaitsFor    []skill
 	}
@@ -171,10 +173,12 @@ type (
 		Because string
 	}
 	path struct {
-		Progress progress
-		Modules  []module
-		Next     []nextStep
-		Done     bool
+		Progress   progress
+		HoursTotal int
+		HoursLeft  int
+		Modules    []module
+		Next       []nextStep
+		Done       bool
 	}
 	moduleDetail struct {
 		module
@@ -190,9 +194,11 @@ type (
 		Added, Removed, Kept []module
 	}
 	gap struct {
+		Hours   int
 		Missing []struct {
 			Skill  skill
 			Stage  stage
+			Hours  int
 			Reason string
 			For    *skill
 			Why    string
@@ -319,8 +325,8 @@ func TestDemoStory(t *testing.T) {
 	// 1. Skill profile. The gap can be shown before anything is saved.
 	var g gap
 	s.do("POST", user+"/gap", s.profileBody("go-backend-developer"), http.StatusOK, &g)
-	if len(g.Missing) != 10 {
-		t.Fatalf("draft gap = %d missing, want 10", len(g.Missing))
+	if len(g.Missing) != 10 || g.Hours != 176 || g.Missing[0].Hours != 40 {
+		t.Fatalf("draft gap = %d missing and %d hours, want 10 and 176, with 40 for Golang", len(g.Missing), g.Hours)
 	}
 	s.do("GET", user+"/profile", "", http.StatusOK, &p)
 	if p.Goal != nil {
@@ -370,6 +376,9 @@ func TestDemoStory(t *testing.T) {
 	if want := (progress{ModulesTotal: 10, ChecksTotal: 34}); pv.Progress != want {
 		t.Fatalf("progress after adding JWT = %+v, want %+v", pv.Progress, want)
 	}
+	if pv.HoursTotal != 161 || pv.HoursLeft != 161 {
+		t.Errorf("a new path has %d of %d hours left, want 161 of 161", pv.HoursLeft, pv.HoursTotal)
+	}
 	if len(pv.Next) == 0 || pv.Next[0].Because != "ready" {
 		t.Errorf("next on a fresh path = %+v, want the modules that are ready", pv.Next)
 	}
@@ -409,6 +418,9 @@ func TestDemoStory(t *testing.T) {
 	if out.Module.Skill.Name != "Golang" || out.Module.Status != "done" || out.PathDone {
 		t.Errorf("outcome = %+v, want Golang done and the path not done", out)
 	}
+	if out.Module.Hours != 40 || out.Module.HoursLeft != 0 {
+		t.Errorf("Golang when done = %d of %d hours left, want 0 of 40", out.Module.HoursLeft, out.Module.Hours)
+	}
 	wantNames(t, "opened up by Golang", names(out.Unlocked), "Redis", "REST API")
 	if want := (progress{ModulesDone: 1, ModulesTotal: 10, ChecksDone: 5, ChecksTotal: 34}); out.Progress != want {
 		t.Errorf("progress after Golang = %+v, want %+v", out.Progress, want)
@@ -426,6 +438,10 @@ func TestDemoStory(t *testing.T) {
 	s.do("GET", user+"/path", "", http.StatusOK, &pv)
 	if pv.Progress.ModulesTotal != 10 {
 		t.Fatalf("the preview changed the path: %d modules, want 10", pv.Progress.ModulesTotal)
+	}
+	// Golang is done (40 hours) and SQL has 1 of its 4 checks (5 of 20 hours).
+	if pv.HoursTotal != 161 || pv.HoursLeft != 116 {
+		t.Errorf("the path has %d of %d hours left, want 116 of 161", pv.HoursLeft, pv.HoursTotal)
 	}
 
 	s.do("PUT", user+"/profile", s.profileBody("serverless-backend"), http.StatusOK, &saved)
@@ -577,8 +593,8 @@ func TestEmptyListsAreNotNull(t *testing.T) {
 		path string
 		want []string
 	}{
-		{"/api/users/new/path", []string{`"modules":[]`, `"next":[]`, `"done":false`}},
-		{"/api/users/new/gap", []string{`"missing":[]`, `"have":[]`}},
+		{"/api/users/new/path", []string{`"modules":[]`, `"next":[]`, `"done":false`, `"hoursTotal":0`, `"hoursLeft":0`}},
+		{"/api/users/new/gap", []string{`"missing":[]`, `"have":[]`, `"hours":0`}},
 		{"/api/users/new/profile", []string{`"skills":[]`, `"goal":null`}},
 		{"/api/skills?q=no-such-skill", []string{`"skills":[]`}},
 	}

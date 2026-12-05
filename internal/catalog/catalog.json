@@ -70,6 +70,7 @@
     {
       "skill": "Golang",
       "stage": 1,
+      "hours": 40,
       "learn": [
         "Types, structs and functions, and how Go differs from languages with classes",
         "Errors as values, and when to wrap them",
@@ -86,6 +87,7 @@
     {
       "skill": "SQL",
       "stage": 1,
+      "hours": 20,
       "learn": [
         "Tables, keys and how rows relate",
         "SELECT with WHERE, JOIN, GROUP BY and ORDER BY",
@@ -102,6 +104,7 @@
     {
       "skill": "Linux",
       "stage": 1,
+      "hours": 15,
       "learn": [
         "Files, folders, permissions and users",
         "Processes, signals and services",
@@ -116,6 +119,7 @@
     {
       "skill": "Python",
       "stage": 1,
+      "hours": 30,
       "learn": [
         "Types, functions, modules and virtual environments",
         "Lists, dicts and comprehensions",
@@ -130,6 +134,7 @@
     {
       "skill": "JavaScript",
       "stage": 1,
+      "hours": 30,
       "learn": [
         "Values, functions, objects and arrays",
         "Promises, async and await",
@@ -144,6 +149,7 @@
     {
       "skill": "Node.js",
       "stage": 1,
+      "hours": 20,
       "learn": [
         "The event loop and code that does not block",
         "Modules, npm and project scripts",
@@ -158,6 +164,7 @@
     {
       "skill": "Git",
       "stage": 1,
+      "hours": 8,
       "learn": [
         "Commits, branches and merges",
         "Working with a remote: push, pull and pull requests",
@@ -172,6 +179,7 @@
     {
       "skill": "Bash",
       "stage": 1,
+      "hours": 10,
       "after": ["Linux"],
       "learn": [
         "Variables, quoting and exit codes",
@@ -187,6 +195,7 @@
     {
       "skill": "REST API",
       "stage": 2,
+      "hours": 15,
       "after": ["Golang", "Java", "Python", "Node.js", "Dart"],
       "learn": [
         "Resources, URLs and the HTTP methods",
@@ -202,6 +211,7 @@
     {
       "skill": "PostgreSQL",
       "stage": 2,
+      "hours": 15,
       "learn": [
         "Running PostgreSQL locally and connecting from code",
         "Types, constraints and migrations",
@@ -216,6 +226,7 @@
     {
       "skill": "Redis",
       "stage": 2,
+      "hours": 8,
       "after": ["Golang", "Java", "Python", "Node.js"],
       "learn": [
         "Keys, values and the main data types",
@@ -231,6 +242,7 @@
     {
       "skill": "MongoDB",
       "stage": 2,
+      "hours": 12,
       "learn": [
         "Documents and collections, and how they differ from tables",
         "Queries, indexes and the aggregation pipeline",
@@ -245,6 +257,7 @@
     {
       "skill": "JWT",
       "stage": 2,
+      "hours": 5,
       "after": ["REST API"],
       "learn": [
         "What is inside a token: header, claims and signature",
@@ -260,6 +273,7 @@
     {
       "skill": "Docker",
       "stage": 3,
+      "hours": 12,
       "after": ["Linux"],
       "learn": [
         "Images, containers and layers",
@@ -276,6 +290,7 @@
     {
       "skill": "GitHub Actions",
       "stage": 3,
+      "hours": 6,
       "after": ["Git", "Docker"],
       "learn": [
         "Workflows, jobs, steps and triggers",
@@ -291,6 +306,7 @@
     {
       "skill": "Kubernetes",
       "stage": 3,
+      "hours": 25,
       "after": ["Docker"],
       "learn": [
         "Pods, deployments and services",
@@ -307,6 +323,7 @@
     {
       "skill": "Microservices",
       "stage": 3,
+      "hours": 20,
       "after": ["REST API", "Docker"],
       "learn": [
         "When to split a service, and when not to",
@@ -322,6 +339,7 @@
     {
       "skill": "AWS",
       "stage": 3,
+      "hours": 20,
       "learn": [
         "Accounts, regions, and IAM users, roles and policies",
         "The core services: compute, storage, database and network",
@@ -336,6 +354,7 @@
     {
       "skill": "AWS Lambda",
       "stage": 3,
+      "hours": 8,
       "after": ["REST API"],
       "learn": [
         "Functions, events and triggers",
@@ -351,6 +370,7 @@
     {
       "skill": "AWS S3",
       "stage": 3,
+      "hours": 5,
       "learn": [
         "Buckets, objects and keys",
         "Who can read what: policies and signed links",
@@ -365,6 +385,7 @@
     {
       "skill": "Terraform",
       "stage": 3,
+      "hours": 12,
       "after": ["AWS", "Azure", "Google Cloud"],
       "learn": [
         "Providers, resources and state",

@@ -116,6 +116,34 @@ func TestGapForTheDemoGoal(t *testing.T) {
 	}
 }
 
+func TestGapHours(t *testing.T) {
+	f := newFixture(t)
+
+	// Golang 40, Linux 15, SQL 20, PostgreSQL 15, Redis 8, REST API 15,
+	// Docker 12, GitHub Actions 6, Kubernetes 25 and Microservices 20.
+	gap := f.pl.Gap(f.frontEnd("go-backend-developer"))
+	if gap.Hours != 176 {
+		t.Errorf("hours of the demo gap = %d, want 176", gap.Hours)
+	}
+	if first := gap.Missing[0]; first.Skill.Name != "Golang" || first.Hours != 40 {
+		t.Errorf("first missing skill = %s with %d hours, want Golang with 40", first.Skill.Name, first.Hours)
+	}
+
+	// MySQL has no entry in the catalog, so it gets the general estimate.
+	general := f.pl.Gap(learning.Profile{
+		Skills: []learning.KnownSkill{{Skill: f.id("SQL"), Level: learning.LevelWorking, Years: 2}},
+		Goal:   learning.Goal{Kind: catalog.KindStack, Title: "Test goal", Skills: f.ids("MySQL")},
+	})
+	wantNames(t, "Missing", describe(general.Missing), "MySQL (goal)")
+	if general.Hours != 10 {
+		t.Errorf("hours of a gap with one general skill = %d, want 10", general.Hours)
+	}
+
+	if empty := f.pl.Gap(learning.Profile{}); empty.Hours != 0 {
+		t.Errorf("hours of an empty gap = %d, want 0", empty.Hours)
+	}
+}
+
 func TestMissingSkillWhy(t *testing.T) {
 	f := newFixture(t)
 

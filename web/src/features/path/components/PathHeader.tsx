@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { HoursNote } from "@/components/HoursNote";
 import { QuiltBlock } from "@/components/QuiltBlock";
 import { cn } from "@/lib/utils";
 import type { PathModule } from "@/types/api";
@@ -13,11 +14,13 @@ type PathHeaderProps = {
   /** The title of the goal. Missing while the profile is loading. */
   goalTitle?: string;
   progress: Progress;
+  /** Rough hours still to go on the whole path, as Go adds them up. */
+  hoursLeft: number;
   modules: PathModule[];
 };
 
 /** The goal, the overall progress, and a legend that can highlight one status. */
-export function PathHeader({ goalTitle, progress, modules }: PathHeaderProps) {
+export function PathHeader({ goalTitle, progress, hoursLeft, modules }: PathHeaderProps) {
   const { t } = useTranslation();
   const filter = usePathStore((s) => s.filter);
   const toggleFilter = usePathStore((s) => s.toggleFilter);
@@ -32,6 +35,11 @@ export function PathHeader({ goalTitle, progress, modules }: PathHeaderProps) {
         </h1>
         <div className="flex flex-wrap items-center gap-3.5">
           <PathProgress progress={progress} />
+          {hoursLeft > 0 && (
+            <HoursNote className="text-[15px] text-gold">
+              {t("common.hoursLeft", { count: hoursLeft })}
+            </HoursNote>
+          )}
         </div>
       </div>
 

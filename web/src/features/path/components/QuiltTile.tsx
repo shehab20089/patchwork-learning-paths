@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { PathModule } from "@/types/api";
 
+import { hoursLabel } from "../utils/moduleHours";
 import { stateOf, type ModuleState } from "../utils/moduleState";
 import { ModuleTag, type TileTag } from "./ModuleTag";
 import { DoneBadge, Needle, Pin } from "./QuiltMarks";
@@ -94,6 +95,9 @@ export function QuiltTile({
             </Button>
           )}
         </div>
+        <span className="text-[13px] leading-[18px] whitespace-nowrap text-mist">
+          {hoursLabel(t, module)}
+        </span>
       </div>
     </li>
   );

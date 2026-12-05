@@ -17,6 +17,10 @@ export type NextStep = { module: PathModule; because: NextReason };
 /** A whole path. A learner without a path has no modules. */
 export type Path = {
   progress: Progress;
+  /** A rough estimate of the hours all modules take together. */
+  hoursTotal: number;
+  /** The hours still to go on the whole path. */
+  hoursLeft: number;
   /** In the order Go suggests to learn them. */
   modules: PathModule[];
   next: NextStep[];

@@ -10,7 +10,13 @@
     "tryAgain": "Try again",
     "loadFailed": "This could not be loaded",
     "unknownError": "Something went wrong.",
-    "stage": "Stage {{number}}: {{name}}"
+    "stage": "Stage {{number}}: {{name}}",
+    "hours_one": "about {{count}} hour",
+    "hours_other": "about {{count}} hours",
+    "hoursLeft_one": "about {{count}} hour left",
+    "hoursLeft_other": "about {{count}} hours left",
+    "hoursOfLearning_one": "about {{count}} hour of learning",
+    "hoursOfLearning_other": "about {{count}} hours of learning"
   },
   "nav": {
     "label": "Main",
@@ -187,6 +193,7 @@
     "next": {
       "title": "Next up",
       "none": "Nothing is waiting. Add a skill to keep going.",
+      "line": "{{because}} · {{hours}}",
       "because": {
         "in_progress": "Keep going: {{done}} of {{total}} checks done",
         "unlocked": "Just opened up",

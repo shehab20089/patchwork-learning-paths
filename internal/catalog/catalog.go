@@ -1,6 +1,7 @@
 // Package catalog holds the hand-written learning content that the skill
 // graph lacks: goal templates, stages, which module is better learned after
-// which, what to learn, and the checks that tell a module is done.
+// which, what to learn, how long that takes, and the checks that tell a
+// module is done.
 //
 // The content lives in catalog.json, which is built into the binary and uses
 // skill names, not ids, so people can read it. Skills without an entry of
@@ -26,6 +27,10 @@ var defaultJSON []byte
 // defaultStage is the stage of a skill that has no entry and no parent to
 // take a stage from.
 const defaultStage = 2
+
+// generalHours is the estimate for a skill that has no entry: time for a
+// first tutorial and a small project.
+const generalHours = 10
 
 // GoalKind says what sort of goal a template describes.
 type GoalKind string
@@ -67,6 +72,9 @@ type Module struct {
 	After  []skillgraph.ID
 	Learn  []string
 	Checks []string
+	// Hours is a rough estimate of the focused hours the module takes, for a
+	// developer who already writes software in another stack.
+	Hours int
 	// General is true when the module was made from the skill's name
 	// because the catalog has no entry for it.
 	General bool
@@ -109,6 +117,7 @@ type (
 	fileModule struct {
 		Skill  string   `json:"skill"`
 		Stage  int      `json:"stage"`
+		Hours  int      `json:"hours"`
 		After  []string `json:"after"`
 		Learn  []string `json:"learn"`
 		Checks []string `json:"checks"`
@@ -221,6 +230,9 @@ func (c *Catalog) addModules(modules []fileModule) error {
 		if len(m.Learn) == 0 || len(m.Checks) == 0 {
 			return fmt.Errorf("module %q needs at least one learn point and one check", m.Skill)
 		}
+		if m.Hours < 1 {
+			return fmt.Errorf("module %q needs an estimate of at least 1 hour", m.Skill)
+		}
 		after, err := c.resolve(m.After)
 		if err != nil {
 			return fmt.Errorf("module %q: after: %w", m.Skill, err)
@@ -232,7 +244,7 @@ func (c *Catalog) addModules(modules []fileModule) error {
 			after = append(after, parent)
 		}
 		c.modules[skill.ID] = Module{
-			Skill: skill.ID, Stage: m.Stage, After: after, Learn: m.Learn, Checks: m.Checks,
+			Skill: skill.ID, Stage: m.Stage, After: after, Learn: m.Learn, Checks: m.Checks, Hours: m.Hours,
 		}
 	}
 	return nil
@@ -353,6 +365,7 @@ func (c *Catalog) general(s skillgraph.Skill) Module {
 		Skill:   s.ID,
 		Stage:   defaultStage,
 		General: true,
+		Hours:   generalHours,
 		Learn: []string{
 			fmt.Sprintf("What %s is for, and when to use it", s.Name),
 			fmt.Sprintf("The main ideas and words of %s", s.Name),
