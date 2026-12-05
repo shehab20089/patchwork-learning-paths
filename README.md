@@ -69,7 +69,7 @@ Run the tests with:
 go test ./...
 ```
 
-The tests need no key and no network: they talk to a stand-in for the Claude API.
+The tests need no key and no network: they talk to a stand-in for the Claude API. One of them (`TestRunWithoutAKey`) runs the whole program with no key and checks that the five core capabilities still answer.
 
 The screens have their own checks, run from `web/`: `npm test`, `npm run lint` and `npm run typecheck`.
 
@@ -93,21 +93,23 @@ The coach asks Claude for two things the rules cannot give:
 
 The rules decide what is possible. Claude only picks and explains. Every call to Claude has a time limit, and Go checks every answer: for example, a suggested skill must be one the rules offered. An answer that fails the checks gets one more attempt.
 
-**It works without AI.** When Claude is switched off, too slow, not reachable or wrong, the same call still answers with status 200. The answer is then a basic one made by the rules, and it says so:
+**It works without AI.** When Claude is switched off, has no key, is too slow, not reachable or wrong, the same call still answers with status 200. The answer is then a basic one made by the rules, and it says so:
 
 ```json
 {
   "source": "rules",
-  "problem": { "code": "timeout", "message": "The AI coach took too long to answer." },
+  "problem": { "code": "timeout", "message": "The AI coach took too long to answer.", "canRetry": true },
   "summary": "Your goal needs Golang. The module covers 4 topics and is done when its 4 checks are ticked.",
   "bridges": [],
   "firstStep": "Work toward the first open check: \"I finished the official Tour of Go\"."
 }
 ```
 
-`source` is `ai` or `rules`. `problem` is `null` for an AI answer. Its codes are `off`, `timeout`, `unavailable` and `bad_answer`. To retry, send the same call again.
+`source` is `ai` or `rules`. `problem` is `null` for an AI answer. Its codes are `off`, `no_key`, `timeout`, `unavailable` and `bad_answer`. `canRetry` says whether the same call can work the next time. It is `false` for `off` and `no_key`, which only change when the server starts again, and the screens then show no Retry button. To retry, send the same call again.
 
-**To get AI answers**, sign in to Claude in your own terminal before you start the server: run `ant auth login`, or set the `ANTHROPIC_API_KEY` environment variable. The key is never a flag of this program, and it is never written to this repo, the database or the log. Without a key the server still starts, and the coach answers with rules.
+**To get AI answers**, sign in to Claude in your own terminal before you start the server: run `ant auth login`, or set the `ANTHROPIC_API_KEY` environment variable. The key is never a flag of this program, and it is never written to this repo, the database or the log. Start the server again after you sign in.
+
+**Without a key everything still works.** The server starts, every screen can be used, and the coach answers with rules. Each coach answer then says "The AI coach has no working key on this server" (code `no_key`), and the server log says how to add a key. A key that Claude refuses is reported the same way.
 
 **To see the fallback on purpose**, start the server with `-demo`. The screens then show the button "Make the next AI call fail" in the top bar (it sends `POST /api/debug/coach/fail-next`). The next call to Claude then fails, and Retry brings the AI answer back.
 

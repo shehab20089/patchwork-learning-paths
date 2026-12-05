@@ -104,7 +104,7 @@ export function CoachExplanation({ skillId, knownSkillNames }: CoachExplanationP
         </p>
       )}
 
-      {explanation.problem && explanation.problem.code !== "off" && (
+      {explanation.problem?.canRetry && (
         <Button variant="ink" className="h-10 self-start" onClick={explain}>
           {t("coach.retry")}
         </Button>

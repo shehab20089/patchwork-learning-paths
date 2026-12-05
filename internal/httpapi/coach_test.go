@@ -40,7 +40,10 @@ func (m *fakeModel) Ask(_ context.Context, q coach.Question) (string, error) {
 
 // The shapes the coach tests read from the answers.
 type (
-	problem struct{ Code, Message string }
+	problem struct {
+		Code, Message string
+		CanRetry      bool
+	}
 
 	explanation struct {
 		Source  string
@@ -106,6 +109,9 @@ func TestExplain(t *testing.T) {
 	s.do("POST", explain, "", http.StatusOK, &e)
 	if e.Source != "rules" || e.Problem == nil || e.Problem.Code != "unavailable" || e.Problem.Message == "" {
 		t.Fatalf("after fail-next: source = %q, problem = %+v; want rules and unavailable", e.Source, e.Problem)
+	}
+	if !e.Problem.CanRetry {
+		t.Error("after fail-next: canRetry = false, want true: the next call can work")
 	}
 	if !strings.HasPrefix(e.Summary, "Your goal needs Golang.") || !strings.Contains(e.FirstStep, "Tour of Go") {
 		t.Errorf("the basic explanation = %+v, want it made from the rules", e)
@@ -178,8 +184,8 @@ func TestSuggest(t *testing.T) {
 	}
 }
 
-// TestCoachWithoutAModel is the service as a judge may run it: no key at
-// all. Every coach route still answers.
+// TestCoachWithoutAModel is the service with the AI switched off. Every
+// coach route still answers.
 func TestCoachWithoutAModel(t *testing.T) {
 	s := newServer(t)
 	const user = "/api/users/demo"
@@ -189,6 +195,9 @@ func TestCoachWithoutAModel(t *testing.T) {
 	s.do("POST", fmt.Sprintf("%s/path/modules/%d/explain", user, s.id("PostgreSQL")), "", http.StatusOK, &e)
 	if e.Source != "rules" || e.Problem == nil || e.Problem.Code != "off" {
 		t.Fatalf("source = %q, problem = %+v; want rules and off", e.Source, e.Problem)
+	}
+	if e.Problem.CanRetry {
+		t.Error("canRetry = true, want false: a retry cannot switch the AI on")
 	}
 	if !strings.Contains(e.Summary, "It is easier after SQL.") || e.FirstStep == "" {
 		t.Errorf("the basic explanation = %+v, want the advice of the rules", e)

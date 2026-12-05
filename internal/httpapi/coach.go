@@ -11,13 +11,16 @@ import (
 
 // The coach routes answer with status 200 also when the AI model failed:
 // the answer then comes from the rules, "source" says so, and "problem"
-// says why. A screen shows the basic answer in the same place, with Retry.
-// Retry is the same call again.
+// says why. A screen shows the basic answer in the same place, with Retry
+// when "canRetry" is true. Retry is the same call again.
 
 // problemJSON says why a coach answer comes from the rules.
 type problemJSON struct {
 	Code    coach.Problem `json:"code"`
 	Message string        `json:"message"`
+	// CanRetry is false when the same call would fail the same way, so a
+	// screen shows Retry only when it is true.
+	CanRetry bool `json:"canRetry"`
 }
 
 // toProblem returns nil when there is no problem, which is null in JSON.
@@ -25,7 +28,7 @@ func toProblem(p coach.Problem) *problemJSON {
 	if p == coach.ProblemNone {
 		return nil
 	}
-	return &problemJSON{Code: p, Message: p.Message()}
+	return &problemJSON{Code: p, Message: p.Message(), CanRetry: p.CanRetry()}
 }
 
 // explanationJSON tells a learner why a module matters and how to begin.

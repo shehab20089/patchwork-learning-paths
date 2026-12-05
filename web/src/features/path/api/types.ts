@@ -50,8 +50,10 @@ export type CoachSource = "ai" | "rules";
 
 /** Why an answer of the coach comes from the rules. */
 export type CoachProblem = {
-  code: "off" | "timeout" | "unavailable" | "bad_answer";
+  code: "off" | "no_key" | "timeout" | "unavailable" | "bad_answer";
   message: string;
+  /** False when the same call would fail the same way. Go decides this. */
+  canRetry: boolean;
 };
 
 export type Bridge = { from: Skill; note: string };

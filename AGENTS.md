@@ -57,6 +57,7 @@ Packages are grouped by job. Inside a package, files are named by feature (`prof
 
 - Every model call has a time limit and a rule-based fallback. The app must work with no key at all.
 - Never trust the model's answer: check it in Go before using it.
+- Go says whether a retry can help (`canRetry`): not when the AI is off or the server has no key. The screens show Retry only when it is true.
 
 ## Rules from the hackathon
 

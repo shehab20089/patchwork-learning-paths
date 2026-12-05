@@ -42,6 +42,11 @@ type Question struct {
 	Schema map[string]any // JSON schema of the answer
 }
 
+// ErrNoKey is the error of a Model that has no key for its service, or a key
+// the service refuses. A Model wraps it, so the coach can tell the learner
+// that asking again does not help.
+var ErrNoKey = errors.New("no working key for the AI model")
+
 // Source says who made an answer.
 type Source string
 
@@ -58,6 +63,7 @@ type Problem string
 const (
 	ProblemNone        Problem = ""            // no problem: the model answered
 	ProblemOff         Problem = "off"         // the server runs without a model
+	ProblemNoKey       Problem = "no_key"      // the server has no working key for the model
 	ProblemTimeout     Problem = "timeout"     // the model did not answer in time
 	ProblemUnavailable Problem = "unavailable" // the call to the model failed
 	ProblemBadAnswer   Problem = "bad_answer"  // the answer did not pass the checks
@@ -70,12 +76,38 @@ func (p Problem) Message() string {
 		return ""
 	case ProblemOff:
 		return "The AI coach is switched off on this server."
+	case ProblemNoKey:
+		return "The AI coach has no working key on this server."
 	case ProblemTimeout:
 		return "The AI coach took too long to answer."
 	case ProblemBadAnswer:
 		return "The AI coach gave an answer that could not be used."
 	default:
 		return "The AI coach could not be reached."
+	}
+}
+
+// CanRetry says whether asking again can bring an answer of the model. It
+// cannot when the server has no model or no working key: that only changes
+// when someone starts the server again.
+func (p Problem) CanRetry() bool {
+	switch p {
+	case ProblemTimeout, ProblemUnavailable, ProblemBadAnswer:
+		return true
+	default:
+		return false
+	}
+}
+
+// problemOf says which problem a failed call to the model is.
+func problemOf(err error) Problem {
+	switch {
+	case errors.Is(err, ErrNoKey):
+		return ProblemNoKey
+	case errors.Is(err, context.DeadlineExceeded):
+		return ProblemTimeout
+	default:
+		return ProblemUnavailable
 	}
 }
 
@@ -113,10 +145,7 @@ func ask[T any](ctx context.Context, c *Coach, what string, q Question, check fu
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
 		text, err := c.model.Ask(ctx, q)
 		if err != nil {
-			problem := ProblemUnavailable
-			if errors.Is(err, context.DeadlineExceeded) {
-				problem = ProblemTimeout
-			}
+			problem := problemOf(err)
 			c.log.WarnContext(ctx, "coach: the model call failed", "for", what, "problem", problem, "error", err)
 			return none, problem
 		}

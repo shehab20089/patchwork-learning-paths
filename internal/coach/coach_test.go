@@ -164,6 +164,7 @@ func TestExplainFallsBackToRules(t *testing.T) {
 	}{
 		{"the AI is switched off", nil, coach.ProblemOff, 0},
 		{"the call fails", &fakeModel{err: errors.New("no network")}, coach.ProblemUnavailable, 1},
+		{"the server has no key", &fakeModel{err: fmt.Errorf("model: %w", coach.ErrNoKey)}, coach.ProblemNoKey, 1},
 		{"the model is too slow", &fakeModel{hang: true}, coach.ProblemTimeout, 1},
 		{"the answer is not JSON", &fakeModel{answers: []string{"Sure! Here you go."}}, coach.ProblemBadAnswer, 2},
 		{"the answer has a field nobody asked for",
@@ -372,9 +373,33 @@ func TestProblemMessages(t *testing.T) {
 	if got := coach.ProblemNone.Message(); got != "" {
 		t.Errorf("no problem has the message %q, want none", got)
 	}
-	for _, p := range []coach.Problem{coach.ProblemOff, coach.ProblemTimeout, coach.ProblemUnavailable, coach.ProblemBadAnswer} {
+	for _, p := range []coach.Problem{
+		coach.ProblemOff, coach.ProblemNoKey, coach.ProblemTimeout, coach.ProblemUnavailable, coach.ProblemBadAnswer,
+	} {
 		if p.Message() == "" {
 			t.Errorf("problem %q has no message", p)
+		}
+	}
+}
+
+// TestProblemCanRetry checks which problems a second try can solve. A screen
+// offers Retry only for those.
+func TestProblemCanRetry(t *testing.T) {
+	tests := []struct {
+		problem coach.Problem
+		want    bool
+	}{
+		{coach.ProblemTimeout, true},
+		{coach.ProblemUnavailable, true},
+		{coach.ProblemBadAnswer, true},
+		// These stay until someone starts the server again.
+		{coach.ProblemOff, false},
+		{coach.ProblemNoKey, false},
+		{coach.ProblemNone, false},
+	}
+	for _, tt := range tests {
+		if got := tt.problem.CanRetry(); got != tt.want {
+			t.Errorf("problem %q: CanRetry = %t, want %t", tt.problem, got, tt.want)
 		}
 	}
 }

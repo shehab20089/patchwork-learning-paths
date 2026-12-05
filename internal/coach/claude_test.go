@@ -3,6 +3,7 @@ package coach_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 
 	"github.com/shehab20089/patchwork-learning-paths/internal/coach"
+	"github.com/shehab20089/patchwork-learning-paths/internal/coach/coachtest"
 )
 
 // fakeClaudeAPI is a web server that stands in for the Claude API, so the
@@ -123,13 +125,14 @@ func TestClaudeAskFails(t *testing.T) {
 		status int
 		body   string
 		want   string // a part of the error text
+		noKey  bool   // the error is coach.ErrNoKey
 	}{
 		{"the key is refused", http.StatusUnauthorized,
-			`{"type": "error", "error": {"type": "authentication_error", "message": "invalid x-api-key"}}`, "401"},
+			`{"type": "error", "error": {"type": "authentication_error", "message": "invalid x-api-key"}}`, "401", true},
 		{"the service is overloaded", 529,
-			`{"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}`, "529"},
-		{"the answer is cut off", http.StatusOK, message(`{"reason": "o`, "max_tokens"), "stopped early: max_tokens"},
-		{"the model refuses", http.StatusOK, message("", "refusal"), "stopped early: refusal"},
+			`{"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}`, "529", false},
+		{"the answer is cut off", http.StatusOK, message(`{"reason": "o`, "max_tokens"), "stopped early: max_tokens", false},
+		{"the model refuses", http.StatusOK, message("", "refusal"), "stopped early: refusal", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -141,10 +144,35 @@ func TestClaudeAskFails(t *testing.T) {
 			if !strings.Contains(err.Error(), tt.want) {
 				t.Errorf("error = %v, want it to hold %q", err, tt.want)
 			}
+			if got := errors.Is(err, coach.ErrNoKey); got != tt.noKey {
+				t.Errorf("the error is coach.ErrNoKey: %t, want %t (error: %v)", got, tt.noKey, err)
+			}
 			if api.calls != 1 {
 				t.Errorf("the API was called %d times, want 1", api.calls)
 			}
 		})
+	}
+}
+
+// TestClaudeAskWithoutCredentials is a machine with no key and no sign-in.
+// The call fails with coach.ErrNoKey, and nothing is sent.
+func TestClaudeAskWithoutCredentials(t *testing.T) {
+	coachtest.NoCredentials(t)
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		// Not a 401: that would be coach.ErrNoKey for another reason.
+		http.Error(w, "this test expects no call", http.StatusInternalServerError)
+	}))
+	t.Cleanup(server.Close)
+	model := coach.NewClaude("claude-opus-5-5", option.WithBaseURL(server.URL), option.WithMaxRetries(0))
+
+	got, err := model.Ask(context.Background(), coach.Question{Prompt: "p", Schema: map[string]any{"type": "object"}})
+	if !errors.Is(err, coach.ErrNoKey) {
+		t.Fatalf("Ask without credentials = %q, %v; want coach.ErrNoKey", got, err)
+	}
+	if calls != 0 {
+		t.Errorf("the API was called %d times, want 0: without credentials no request is sent", calls)
 	}
 }
 

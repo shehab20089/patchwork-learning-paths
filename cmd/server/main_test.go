@@ -15,6 +15,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/shehab20089/patchwork-learning-paths/internal/coach/coachtest"
 )
 
 // syncBuffer is a buffer that the server can write its log to while the
@@ -107,6 +109,41 @@ func call(t *testing.T, method, url, body string) (int, string) {
 	return res.StatusCode, string(answer)
 }
 
+// newLearner gives a user a goal and a path that holds the whole gap. It
+// returns the address of the Golang module in that path.
+func newLearner(t *testing.T, user string) (golang string) {
+	t.Helper()
+	if status, body := call(t, "PUT", user+"/profile", `{"goal": {"template": "go-backend-developer"}}`); status != http.StatusOK {
+		t.Fatalf("save the profile = %d %s", status, body)
+	}
+	status, body := call(t, "GET", user+"/gap", "")
+	var gap struct {
+		Missing []struct {
+			Skill struct {
+				ID   int
+				Name string
+			}
+		}
+	}
+	if err := json.Unmarshal([]byte(body), &gap); status != http.StatusOK || err != nil || len(gap.Missing) == 0 {
+		t.Fatalf("the gap = %d %s (%v), want 200 with missing skills", status, body, err)
+	}
+	var ids []string
+	for _, m := range gap.Missing {
+		ids = append(ids, fmt.Sprint(m.Skill.ID))
+		if m.Skill.Name == "Golang" {
+			golang = fmt.Sprintf("%s/path/modules/%d", user, m.Skill.ID)
+		}
+	}
+	if golang == "" {
+		t.Fatalf("the gap = %s, want it to hold Golang", body)
+	}
+	if status, body := call(t, "PUT", user+"/path", `{"skillIds": [`+strings.Join(ids, ",")+`]}`); status != http.StatusOK {
+		t.Fatalf("save the path = %d %s", status, body)
+	}
+	return golang
+}
+
 // TestRun starts the whole program, calls it over HTTP and stops it the way
 // Ctrl+C does.
 func TestRun(t *testing.T) {
@@ -190,34 +227,7 @@ func TestRunCoach(t *testing.T) {
 	url, stop := start(t, "-demo", "-coach-timeout", "5s")
 	user := url + "/api/users/demo"
 
-	// A learner with a goal and a path that holds the whole gap.
-	if status, body := call(t, "PUT", user+"/profile", `{"goal": {"template": "go-backend-developer"}}`); status != http.StatusOK {
-		t.Fatalf("save the profile = %d %s", status, body)
-	}
-	_, body := call(t, "GET", user+"/gap", "")
-	var gap struct {
-		Missing []struct {
-			Skill struct {
-				ID   int
-				Name string
-			}
-		}
-	}
-	if err := json.Unmarshal([]byte(body), &gap); err != nil || len(gap.Missing) == 0 {
-		t.Fatalf("the gap = %s (%v), want missing skills", body, err)
-	}
-	var ids []string
-	golang := 0
-	for _, m := range gap.Missing {
-		ids = append(ids, fmt.Sprint(m.Skill.ID))
-		if m.Skill.Name == "Golang" {
-			golang = m.Skill.ID
-		}
-	}
-	if status, body := call(t, "PUT", user+"/path", `{"skillIds": [`+strings.Join(ids, ",")+`]}`); status != http.StatusOK {
-		t.Fatalf("save the path = %d %s", status, body)
-	}
-	explain := fmt.Sprintf("%s/path/modules/%d/explain", user, golang)
+	explain := newLearner(t, user) + "/explain"
 
 	// Claude answers.
 	status, body := call(t, "POST", explain, "")
@@ -241,6 +251,90 @@ func TestRunCoach(t *testing.T) {
 	status, body = call(t, "POST", explain, "")
 	if status != http.StatusOK || !strings.Contains(body, `"source":"ai"`) {
 		t.Errorf("explain on retry = %d %s, want Claude's answer again", status, body)
+	}
+
+	if err := stop(); err != nil {
+		t.Errorf("run after a stop = %v, want nil", err)
+	}
+}
+
+// TestRunWithoutAKey runs the program the way someone without a Claude key
+// runs it: the default settings, and no credentials on the machine. The five
+// core capabilities must work all the same, and the coach must say why its
+// answers come from rules.
+func TestRunWithoutAKey(t *testing.T) {
+	coachtest.NoCredentials(t)
+	// Should the program call Claude all the same, the call ends here and
+	// not at the real service.
+	asked := 0
+	claude := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		asked++
+		http.Error(w, "this test expects no call", http.StatusInternalServerError)
+	}))
+	defer claude.Close()
+	t.Setenv("ANTHROPIC_BASE_URL", claude.URL)
+
+	const page = "<!doctype html><title>Patchwork</title>"
+	dist := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dist, "index.html"), []byte(page), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	url, stop := start(t, "-web", dist)
+	user := url + "/api/users/demo"
+
+	// The screens load.
+	if status, body := call(t, "GET", url+"/", ""); status != http.StatusOK || body != page {
+		t.Errorf("GET / = %d %s, want 200 with the page", status, body)
+	}
+
+	// 1 to 3. Skill profile, gap analysis and learning path.
+	golang := newLearner(t, user)
+	if status, body := call(t, "GET", user+"/profile", ""); status != http.StatusOK || !strings.Contains(body, "go-backend-developer") {
+		t.Errorf("the profile = %d %s, want 200 with the goal", status, body)
+	}
+	if status, body := call(t, "GET", user+"/path", ""); status != http.StatusOK || !strings.Contains(body, `"Golang"`) {
+		t.Errorf("the path = %d %s, want 200 with the Golang module", status, body)
+	}
+
+	// 4. Progress check.
+	if status, body := call(t, "PUT", golang+"/checks/1", `{"ticked": true}`); status != http.StatusOK || !strings.Contains(body, `"checksDone":1`) {
+		t.Errorf("tick a check = %d %s, want 200 with one check done", status, body)
+	}
+
+	// 5. Agent feature. Both coach calls answer with rules and say why. A
+	// retry would fail the same way, so the answer says not to offer one.
+	type answer struct {
+		Source  string
+		Problem *struct {
+			Code     string
+			Message  string
+			CanRetry bool
+		}
+		Summary string // of an explanation
+		Idea    *struct{ Reason string }
+	}
+	for _, tt := range []struct {
+		name, address string
+		filled        func(answer) bool
+	}{
+		{"explain", golang + "/explain", func(a answer) bool { return a.Summary != "" }},
+		{"suggestion", user + "/coach/suggestion", func(a answer) bool { return a.Idea != nil && a.Idea.Reason != "" }},
+	} {
+		status, body := call(t, "POST", tt.address, "")
+		var got answer
+		if err := json.Unmarshal([]byte(body), &got); status != http.StatusOK || err != nil {
+			t.Fatalf("%s = %d %s (%v), want 200 with JSON", tt.name, status, body, err)
+		}
+		if got.Source != "rules" || !tt.filled(got) {
+			t.Errorf("%s = %s, want an answer made by rules", tt.name, body)
+		}
+		if got.Problem == nil || got.Problem.Code != "no_key" || got.Problem.Message == "" || got.Problem.CanRetry {
+			t.Errorf("%s: problem = %+v, want no_key with a message and no retry", tt.name, got.Problem)
+		}
+	}
+	if asked != 0 {
+		t.Errorf("Claude was called %d times, want 0: there is no key to call it with", asked)
 	}
 
 	if err := stop(); err != nil {

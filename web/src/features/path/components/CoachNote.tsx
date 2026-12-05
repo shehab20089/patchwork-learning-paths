@@ -131,7 +131,7 @@ export function CoachNote() {
                 {t("coach.note.add")}
               </Button>
             )}
-            {suggestion.problem && suggestion.problem.code !== "off" && (
+            {suggestion.problem?.canRetry && (
               <Button variant="ink-outline" onClick={ask}>
                 {t("coach.retry")}
               </Button>

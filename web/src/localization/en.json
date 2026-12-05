@@ -225,6 +225,7 @@
     "retry": "Retry AI coach",
     "problems": {
       "off": "The AI coach is switched off.",
+      "no_key": "The AI coach has no working Claude key on this server.",
       "timeout": "The AI coach did not answer in time.",
       "unavailable": "The AI coach could not be reached.",
       "bad_answer": "The AI coach gave an answer that did not pass the checks."
