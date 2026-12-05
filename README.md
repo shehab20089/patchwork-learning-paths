@@ -44,6 +44,8 @@ internal/sqlite/       saves and loads data
 internal/httpapi/      routes and JSON in and out
 web/                   React screens
 skills.json            the given skill graph, unchanged
+STACK_TIERS.md         the given stack tiers table, unchanged
+CHALLENGE.md           the challenge brief (the starter kit's README, unchanged)
 .worklog/README.md     decision log
 AGENTS.md              rules for the coding agent
 ```

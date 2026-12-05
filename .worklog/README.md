@@ -43,6 +43,8 @@ The first command should list the commits for that decision. The second should s
 
 ## Decisions
 
+The ids follow the order in which the entries were written. D4 and D6 to D9 were decided earlier than their place in the list: the **When** field says on which day.
+
 ### D1. Build the backend in Go
 
 - **When:** day 1
@@ -88,7 +90,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** every module has its own status (not started, in progress, done) and its own checks. Any number can be in progress. "Ready" and "waits for" are worked out from the catalog and shown as advice: nothing is locked. A module can be marked done only when all its checks are ticked, and the reply says what opened up and what to do next.
 - **Why:** this is how people really learn, and a lock would only make them lie to the tool. Trade-off: "what comes next" is a list and not one answer, so the rules give it an order: modules in progress first, then the ones that just opened.
 - **Agent's role:** the agent's first designs all used the four requirements as navigation pages. I rejected that and described the model I wanted. The agent repeated it back and I confirmed it. Here it turned the model into rules and tests, with one test that walks through the whole demo story.
-- **Commits:** added in the next commit
+- **Commits:** `142fa56`
 - **Looking back:** answered at the end
 
 ### D5. A profile change re-pieces the path, with a preview first
@@ -100,7 +102,55 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** work out the new gap and compare by skill. Done modules stay. Modules the learner added by hand or took from the coach stay. Modules the learner removed stay out until they add them again. Anything else that is no longer needed is set aside, not deleted, so its ticks come back if it returns. The learner sees New, Out and Stays before anything is saved.
 - **Why:** losing ticks after a goal change is the fastest way to lose trust, and the learner's own choices should win over the planner. Trade-off: a path can hold done modules that the new goal does not need.
 - **Agent's role:** "finished blocks stay" and "preview first" come from the design I chose. The agent filled in the edge cases, for example that a module removed by hand stays out even when a new goal needs it.
-- **Commits:** added in the next commit
+- **Commits:** `142fa56`
+- **Looking back:** answered at the end
+
+### D6. React shows the screens, Go owns every rule
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** I am a front-end developer and any interface is allowed, but the five capabilities must live in the assigned stack.
+- **Options considered:** an API only; HTML pages made by Go templates; React screens on top of the Go API.
+- **Choice:** React screens that only show what the Go API returns and send clicks. No rule lives in the browser.
+- **Why:** the video must show the capabilities on screen, and React is where I am fast. An organizer confirmed in the hackathon chat that layers on top may use any tech. Trade-off: two toolchains to run.
+- **Agent's role:** the agent first advised plain pages made by the server, without React. I showed it the organizer's answer and overruled it.
+- **Commits:** none yet
+- **Looking back:** answered at the end
+
+### D7. The "Patchwork" design: the path is a quilt of modules
+
+- **When:** day 2
+- **Area:** interface
+- **Context:** I had the agent explore several design concepts in separate sessions and then rank them.
+- **Options considered:** a plain list of steps; a metro map with one line per goal; a quilt with one block per missing skill.
+- **Choice:** the quilt. Each missing skill is a block, each ticked check sews one more round into it, and the only navigation is My path and Profile.
+- **Why:** it shows the status of every module at a glance, and a goal change becomes visible: blocks leave, arrive or stay. Trade-off: more front-end work than a list.
+- **Agent's role:** the agent ranked another concept first. I chose this one, and noted two weak points to fix while building: "later" blocks are too faint, and the order is hard to see.
+- **Commits:** none yet
+- **Looking back:** answered at the end
+
+### D8. The AI coach sits on top of the rules and has a rule-based fallback
+
+- **When:** day 2
+- **Area:** agent feature
+- **Context:** the agent feature is scored, including when an LLM call fails. A judge may run the service with no key at all.
+- **Options considered:** let the LLM build the path; an LLM chat as the main interface; rules build everything and the LLM adds help in place.
+- **Choice:** the rules build the gap and the path. The coach explains a module with what the learner already knows and suggests changes. Every call has a time limit, Go checks the answer, and on failure the same place shows a rule-based answer with Retry.
+- **Why:** the product never depends on the model being up, and a wrong answer cannot change the path unchecked. Trade-off: the AI part looks smaller than in a chat-first product.
+- **Agent's role:** the agent proposed this split in the plan and I accepted it. A chat that can act on the path may follow as an extension, on the same checked actions.
+- **Commits:** none yet
+- **Looking back:** answered at the end
+
+### D9. SQLite in one file for storage
+
+- **When:** day 2
+- **Area:** data
+- **Context:** a judge must be able to run the service locally with little effort, and the data per learner is small.
+- **Options considered:** SQL Server; MySQL; PostgreSQL in Docker; SQLite in one file.
+- **Choice:** SQLite through Go's standard `database/sql` package, behind a small save-and-load interface.
+- **Why:** nothing to install, no password to keep out of the repo, one command to run. The rules do not know the database, so it can be swapped. Trade-offs: one writer at a time, and not what a large service would use.
+- **Agent's role:** the agent picked SQLite. I stopped it before it built the storage and asked why not SQL Server or MySQL, and whether SQLite would hold for the extensions I plan (MCP, RAG, a chat that acts on the path). It compared them and I agreed.
+- **Commits:** none yet
 - **Looking back:** answered at the end
 
 ## Anything else

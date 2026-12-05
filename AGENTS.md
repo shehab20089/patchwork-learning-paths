@@ -49,9 +49,12 @@ Packages are grouped by job. Inside a package, files are named by feature (`prof
 
 ## Rules from the hackathon
 
+The full brief is in `CHALLENGE.md` (the starter kit's README, unchanged). Read it before a big decision. The short version:
+
 - **No secrets, ever:** no keys, tokens or `.env` values in code, logs, tests or stored data.
 - No names, emails, local paths or account IDs in the work log or in example data. All sample data is invented.
-- Log a decision in `.worklog/README.md` in the same commit as the first code that carries it out, or earlier.
+- No client code or client data, and no code written before the kick-off.
+- Log a decision in `.worklog/README.md` as soon as it is made, even before its code exists. Keep that file under 200 lines.
 - End the message of every commit that carries out a decision with a trailer line: `Decision: D3`. One line per decision.
 - Never squash, rebase, amend pushed commits or force-push.
 
