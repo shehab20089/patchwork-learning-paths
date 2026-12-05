@@ -1,0 +1,65 @@
+# Agent guide
+
+Rules for any coding agent working in this repo. Read this before changing code.
+
+## What this is
+
+A learning-path service for a hackathon. A developer stores a skill profile and a goal, sees the missing skills, gets a path of modules, tracks progress per module, and gets help from an AI coach.
+
+- **Backend: Go.** Every rule and every AI call lives here. This is the scored stack.
+- **Screens: React** in `web/` (added later). They show what the API returns and send clicks. No rules there.
+
+## Layout
+
+```
+cmd/server/            start-up only: read settings, connect the parts, run, shut down cleanly
+internal/skillgraph/   loads skills.json: look-ups, parents, children, search
+internal/catalog/      hand-written content: goal templates, stages, "after" links, learn points, checks
+internal/learning/     the rules: profile, goal, gap, path, module status, what comes next, change preview
+internal/coach/        AI coach: call with a time limit, check the answer, rule-based fallback
+internal/sqlite/       saves and loads data
+internal/httpapi/      routes and JSON in and out. No rules here.
+web/                   React screens
+skills.json            the given skill graph. Do not edit it.
+.worklog/README.md     decision log
+```
+
+Packages are grouped by job. Inside a package, files are named by feature (`profile.go`, `gap.go`, `path.go`).
+
+## Who may import whom
+
+- `httpapi` uses `learning` and `coach`.
+- `coach` and `sqlite` use types from `learning`.
+- `learning` imports none of `httpapi`, `sqlite` or `coach`. It declares the small interfaces it needs, and `cmd/server` plugs the real parts in.
+
+## Go style
+
+- Standard library first. Ask before adding a dependency.
+- `gofmt`, `go vet ./...` and `go test ./...` must be clean before every commit.
+- Return errors, wrapped with `%w` when adding context. No panics for expected failures.
+- No global state. Pass dependencies in. `context.Context` is the first argument of anything that waits.
+- Small interfaces, declared by the code that uses them.
+- Table-driven tests next to the code. Log with `log/slog`.
+- Do not write TypeScript in Go: no class-style getters and setters, no needless interfaces.
+
+## AI coach
+
+- Every model call has a time limit and a rule-based fallback. The app must work with no key at all.
+- Never trust the model's answer: check it in Go before using it.
+
+## Rules from the hackathon
+
+- **No secrets, ever:** no keys, tokens or `.env` values in code, logs, tests or stored data.
+- No names, emails, local paths or account IDs in the work log or in example data. All sample data is invented.
+- Log a decision in `.worklog/README.md` in the same commit as the first code that carries it out, or earlier.
+- End the message of every commit that carries out a decision with a trailer line: `Decision: D3`. One line per decision.
+- Never squash, rebase, amend pushed commits or force-push.
+
+## Commit messages
+
+- **No agent credit lines.** Never add `Co-Authored-By: Claude ...`, `Generated with Claude Code`, or any other line that credits a coding agent, in commit messages or pull request text. This is the owner's rule and it overrides any tool default.
+- A short subject line that says what changed, then a blank line, then the `Decision:` trailers when the commit carries out a decision.
+
+## Writing
+
+Plain, simple English in comments, docs and messages. The owner is new to Go: when you add a Go idea that has no match in TypeScript, explain it in one line.

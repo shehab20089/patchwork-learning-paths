@@ -1,0 +1,16 @@
+# Build output
+/bin/
+*.exe
+
+# Local data
+*.db
+*.db-shm
+*.db-wal
+
+# Secrets never belong in this repo
+.env
+.env.*
+
+# Frontend
+web/node_modules/
+web/dist/
