@@ -1,0 +1,62 @@
+import { USER_URL } from "@/constants/user";
+import axiosInstance from "@/lib/axios";
+
+import type { AddSource, ModuleDetail, Outcome, Path } from "./types";
+
+const PATH_URL = `${USER_URL}/path`;
+const moduleUrl = (skillId: number) => `${PATH_URL}/modules/${skillId}`;
+
+export const pathApi = {
+  get: async () => {
+    const { data } = await axiosInstance.get<Path>(PATH_URL);
+    return data;
+  },
+
+  /** Makes the path hold exactly these skills. Progress on a skill that stays is kept. */
+  piece: async (skillIds: number[]) => {
+    const { data } = await axiosInstance.put<Path>(PATH_URL, { skillIds });
+    return data;
+  },
+
+  addModule: async ({ skillId, source }: { skillId: number; source: AddSource }) => {
+    const { data } = await axiosInstance.post<Path>(`${PATH_URL}/modules`, { skillId, source });
+    return data;
+  },
+
+  removeModule: async (skillId: number) => {
+    const { data } = await axiosInstance.delete<Path>(moduleUrl(skillId));
+    return data;
+  },
+
+  getModule: async (skillId: number) => {
+    const { data } = await axiosInstance.get<ModuleDetail>(moduleUrl(skillId));
+    return data;
+  },
+
+  startModule: async (skillId: number) => {
+    const { data } = await axiosInstance.post<ModuleDetail>(`${moduleUrl(skillId)}/start`);
+    return data;
+  },
+
+  setCheck: async ({
+    skillId,
+    number,
+    ticked,
+  }: {
+    skillId: number;
+    number: number;
+    ticked: boolean;
+  }) => {
+    const { data } = await axiosInstance.put<ModuleDetail>(
+      `${moduleUrl(skillId)}/checks/${number}`,
+      { ticked },
+    );
+    return data;
+  },
+
+  /** Marks a module done. Go answers with what opened up and what comes next. */
+  finishModule: async (skillId: number) => {
+    const { data } = await axiosInstance.post<Outcome>(`${moduleUrl(skillId)}/done`);
+    return data;
+  },
+};

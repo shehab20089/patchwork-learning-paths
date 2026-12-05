@@ -1,0 +1,46 @@
+import { create } from "zustand";
+
+import type { ModuleState } from "../utils/moduleState";
+
+type PathState = {
+  /** The module that is open in the dialog, if any. */
+  openModuleId: number | null;
+  /** The status the legend highlights, if any. */
+  filter: ModuleState | null;
+  /** Whether the dialog to add a skill to the path is open. */
+  isAddingSkill: boolean;
+  /** Modules that became ready when the last module was finished. They get a "Now ready" tag. */
+  unlockedIds: number[];
+  /** Suggestions of the coach the learner said "not now" to. The coach is asked for another one. */
+  declinedIdeaIds: number[];
+
+  openModule: (skillId: number) => void;
+  closeModule: () => void;
+  toggleFilter: (state: ModuleState) => void;
+  openAddSkill: () => void;
+  closeAddSkill: () => void;
+  markUnlocked: (skillIds: number[]) => void;
+  declineIdea: (skillId: number) => void;
+};
+
+/** What the path page shows. The path itself comes from the Go API. */
+export const usePathStore = create<PathState>()((set) => ({
+  openModuleId: null,
+  filter: null,
+  isAddingSkill: false,
+  unlockedIds: [],
+  declinedIdeaIds: [],
+
+  openModule: (skillId) => set({ openModuleId: skillId }),
+  closeModule: () => set({ openModuleId: null }),
+  toggleFilter: (state) => set((s) => ({ filter: s.filter === state ? null : state })),
+  openAddSkill: () => set({ isAddingSkill: true }),
+  closeAddSkill: () => set({ isAddingSkill: false }),
+  markUnlocked: (skillIds) => set({ unlockedIds: skillIds }),
+  declineIdea: (skillId) =>
+    set((s) => ({
+      declinedIdeaIds: s.declinedIdeaIds.includes(skillId)
+        ? s.declinedIdeaIds
+        : [...s.declinedIdeaIds, skillId],
+    })),
+}));

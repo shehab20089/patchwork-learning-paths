@@ -1,0 +1,28 @@
+// Shapes of the Go API that more than one feature uses.
+
+export type Skill = { id: number; name: string };
+
+/** One band of a path, such as "Foundations". */
+export type Stage = { number: number; name: string };
+
+export type ModuleStatus = "not_started" | "in_progress" | "done";
+
+/** Why a module is in the path. */
+export type ModuleSource = "goal" | "parent" | "added" | "coach";
+
+/** One module of a path. Every field is worked out in Go. */
+export type PathModule = {
+  skill: Skill;
+  stage: Stage;
+  status: ModuleStatus;
+  source: ModuleSource;
+  checksDone: number;
+  checksTotal: number;
+  /** Not started, and waiting for nothing. */
+  ready: boolean;
+  /** Advice only: modules this one is better learned after. */
+  waitsFor: Skill[];
+};
+
+/** The body of a failed call. */
+export type ApiErrorBody = { error: { code: string; message: string } };

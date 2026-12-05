@@ -1,0 +1,23 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { pathQueries } from "../api/queryKeys";
+import type { Progress } from "../api/types";
+
+const NO_PROGRESS: Progress = { modulesDone: 0, modulesTotal: 0, checksDone: 0, checksTotal: 0 };
+
+/** The learning path of the learner, as Go worked it out. */
+export function usePath() {
+  const query = useQuery(pathQueries.view());
+  const modules = query.data?.modules ?? [];
+
+  return {
+    modules,
+    progress: query.data?.progress ?? NO_PROGRESS,
+    /** What Go suggests to do now, best first. */
+    next: query.data?.next ?? [],
+    hasPath: modules.length > 0,
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
+}

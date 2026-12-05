@@ -1,0 +1,77 @@
+import type { ModuleSource, PathModule, Skill, Stage } from "@/types/api";
+
+// The shapes the Go API uses for a path, its modules and the coach.
+
+export type Progress = {
+  modulesDone: number;
+  modulesTotal: number;
+  checksDone: number;
+  checksTotal: number;
+};
+
+/** Why Go suggests a module as a next step. */
+export type NextReason = "in_progress" | "unlocked" | "ready";
+
+export type NextStep = { module: PathModule; because: NextReason };
+
+/** A whole path. A learner without a path has no modules. */
+export type Path = {
+  progress: Progress;
+  /** In the order Go suggests to learn them. */
+  modules: PathModule[];
+  next: NextStep[];
+};
+
+export type Check = { number: number; text: string; ticked: boolean };
+
+/** One module with what to learn and its checks. */
+export type ModuleDetail = PathModule & {
+  learn: string[];
+  checks: Check[];
+  /** True when the content was made from the name of the skill. */
+  general: boolean;
+};
+
+/** The answer to marking a module done. */
+export type Outcome = {
+  module: PathModule;
+  progress: Progress;
+  /** Modules that became ready because this one is done. */
+  unlocked: PathModule[];
+  next: NextStep[];
+  pathDone: boolean;
+};
+
+/** Who may add a module to a path that exists. */
+export type AddSource = Extract<ModuleSource, "added" | "coach">;
+
+/** "ai" when the model answered, "rules" when Go answered without it. */
+export type CoachSource = "ai" | "rules";
+
+/** Why an answer of the coach comes from the rules. */
+export type CoachProblem = {
+  code: "off" | "timeout" | "unavailable" | "bad_answer";
+  message: string;
+};
+
+export type Bridge = { from: Skill; note: string };
+
+/** Why a module matters for this learner and how to begin. */
+export type Explanation = {
+  source: CoachSource;
+  problem: CoachProblem | null;
+  summary: string;
+  /** Ties from skills the learner has to the skill of the module. */
+  bridges: Bridge[];
+  firstStep: string;
+};
+
+export type Idea = { skill: Skill; stage: Stage; reason: string; near: Skill };
+
+/** One skill the learner could add to the path. */
+export type Suggestion = {
+  source: CoachSource;
+  problem: CoachProblem | null;
+  /** Null when there is nothing to suggest. */
+  idea: Idea | null;
+};

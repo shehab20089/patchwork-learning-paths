@@ -1,0 +1,266 @@
+{
+  "app": {
+    "name": "Patchwork"
+  },
+  "common": {
+    "back": "Back",
+    "close": "Close",
+    "loading": "Loading…",
+    "saving": "Saving…",
+    "tryAgain": "Try again",
+    "loadFailed": "This could not be loaded",
+    "unknownError": "Something went wrong.",
+    "stage": "Stage {{number}}: {{name}}"
+  },
+  "nav": {
+    "label": "Main",
+    "path": "My path",
+    "profile": "Profile",
+    "setup": "Setting up your path"
+  },
+  "errors": {
+    "pageBroke": "This page ran into a problem",
+    "notFound": "There is no page here",
+    "notFoundHint": "The address may be mistyped, or the page has moved.",
+    "backToPath": "Back to my path"
+  },
+  "validation": {
+    "yearsRange": "Years must be between 0 and 60.",
+    "experienceTooLong": "Keep your background under 2000 characters.",
+    "goalRequired": "Pick a goal, or describe your own.",
+    "goalTitleRequired": "Give your goal a name.",
+    "goalTitleTooLong": "Keep the name of your goal under 120 characters.",
+    "goalSkillsRequired": "Add at least one skill your goal needs."
+  },
+  "skills": {
+    "addTitle": "Add a skill",
+    "addHint": "Skills come from one shared skill list, so the path knows how they build on each other.",
+    "searchPlaceholder": "Search the skill list",
+    "suggestions": "From the skill list",
+    "matches": "Matches",
+    "noMatch": "No new match in the skill list.",
+    "under": "under {{parent}}"
+  },
+  "profile": {
+    "pageTitle": "Your profile",
+    "pageSub": "Change what you know or where you are going. You see what it does to your quilt before anything is saved.",
+    "skillsTitle": "Skills you have",
+    "noSkills": "No skills yet. Add the ones you already work with.",
+    "addSkill": "Add a skill you have",
+    "removeSkill": "Remove {{skill}}",
+    "levelOf": "Level of {{skill}}",
+    "levels": {
+      "basic": "Basic",
+      "working": "Working",
+      "strong": "Strong"
+    },
+    "years_one": "{{count}} yr",
+    "years_other": "{{count}} yrs",
+    "fewerYears": "One year less of {{skill}}",
+    "moreYears": "One year more of {{skill}}",
+    "experienceLabel": "Your background, in a few words (optional)",
+    "experiencePlaceholder": "For example: five years of front-end work, mostly dashboards.",
+    "goalTitle": "Your goal",
+    "goalKind": "Kind of goal",
+    "kinds": {
+      "role": "A role",
+      "project": "A project",
+      "stack": "A new stack"
+    },
+    "ownGoal": {
+      "role": "A role of my own",
+      "project": "A project of my own",
+      "stack": "A stack of my own"
+    },
+    "ownGoalHint": "Name it and pick the skills it needs.",
+    "ownTitleLabel": "What do you call it?",
+    "ownTitlePlaceholder": {
+      "role": "For example: platform engineer",
+      "project": "For example: a booking service for my team",
+      "stack": "For example: Go with PostgreSQL"
+    },
+    "ownSkillsLabel": "Skills it needs",
+    "addGoalSkill": "Add a skill",
+    "pickKnownSkill": "Add a skill you have",
+    "pickGoalSkill": "Add a skill your goal needs",
+    "templatesFailed": "The ready-made goals could not be loaded. You can still describe your own.",
+    "preview": {
+      "title": "If you apply this",
+      "sub": "Your quilt is pieced again. Nothing changes until you apply it.",
+      "titleSame": "Your quilt as it is",
+      "subSame": "Change a skill or your goal on the left to see what happens to your quilt.",
+      "needsGoal": "Finish your goal to see what it does to your quilt.",
+      "added_one": "{{count}} new",
+      "added_other": "{{count}} new",
+      "removed_one": "{{count}} unpicked",
+      "removed_other": "{{count}} unpicked",
+      "finishedStay_one": "{{count}} finished block stays",
+      "finishedStay_other": "{{count}} finished blocks stay",
+      "savedChecks_one": "The {{count}} check you ticked on an unpicked block is kept. If the block comes back, so does your tick.",
+      "savedChecks_other": "The {{count}} checks you ticked on unpicked blocks are kept. If a block comes back, so do your ticks.",
+      "tag": {
+        "new": "New",
+        "out": "Out"
+      },
+      "apply": "Apply and re-piece my quilt",
+      "save": "Save my profile",
+      "keep": "Keep it as it is"
+    }
+  },
+  "gap": {
+    "step": "Setup, step {{step}} of {{total}}",
+    "covered": "Already covered by your skills: {{skills}}",
+    "bring": {
+      "title": "What are you bringing to your quilt?",
+      "sub": "List the skills you have and pick where you want to go. The gap between the two becomes your learning path.",
+      "findGaps": "Find my gaps"
+    },
+    "pattern": {
+      "title_one": "Your pattern so far: {{count}} block to sew",
+      "title_other": "Your pattern so far: {{count}} blocks to sew",
+      "titleNoGoal": "Pick a goal to see your pattern",
+      "nothingMissing": "You already have every skill this goal needs. Pick a bigger goal, or add skills of your own in the next step."
+    },
+    "cut": {
+      "title_one": "Your cut list: {{count}} block to sew",
+      "title_other": "Your cut list: {{count}} blocks to sew",
+      "sub": "These skills stand between you and your goal. Remove what you do not want, add your own, then piece your quilt.",
+      "emptyStage": "Nothing to learn at this stage.",
+      "addedTitle": "Added by you",
+      "addedNote": "You added it. It gets its place when the quilt is pieced.",
+      "remove": "Remove {{skill}} from the list",
+      "add": "Add a skill",
+      "restore_one": "Bring back {{count}} removed skill",
+      "restore_other": "Bring back {{count}} removed skills",
+      "piece": "Piece my quilt"
+    }
+  },
+  "path": {
+    "toward": "Your quilt toward",
+    "noGoalTitle": "your goal",
+    "progressLabel": "Checks ticked on the whole path",
+    "progress": "{{done}} of {{total}} blocks done, {{checksDone}} of {{checksTotal}} checks sewn",
+    "legendLabel": "Highlight blocks by status",
+    "quiltLabel": "Your learning path, drawn as a quilt",
+    "states": {
+      "done": "Done",
+      "doing": "In progress",
+      "ready": "Ready next",
+      "later": "Later"
+    },
+    "status": {
+      "done": "Done",
+      "doing": "In progress {{done}}/{{total}}",
+      "ready": "Ready",
+      "later": "Later",
+      "after": "After {{skill}}",
+      "afterMore": "After {{skill}} +{{count}}"
+    },
+    "tags": {
+      "new": "New",
+      "nowReady": "Now ready",
+      "coach": "Coach pick",
+      "added": "Added by you"
+    },
+    "stageNotes": {
+      "1": "start anywhere",
+      "2": "services and data",
+      "3": "run it for real"
+    },
+    "orderLabel": "Number {{order}} in the suggested order",
+    "openModule": "Open {{skill}}. {{status}}",
+    "start": "Start",
+    "startModule": "Start {{skill}}",
+    "addSkill": "Add a skill",
+    "addSkillHint": "from the skill list",
+    "removedNotice": "Removed from your path. Its ticks are kept in case you add it again.",
+    "next": {
+      "title": "Next up",
+      "none": "Nothing is waiting. Add a skill to keep going.",
+      "pathDone": "Every block is sewn. Your quilt is finished.",
+      "because": {
+        "in_progress": "Keep sewing: {{done}} of {{total}} checks done",
+        "unlocked": "Just opened up",
+        "ready": "Ready to start"
+      }
+    },
+    "brought": {
+      "title": "Fabric you brought",
+      "hint": "Skills you already have. Your coach explains new blocks with them.",
+      "empty": "No skills listed yet. Add them in Profile, and your coach can build on them."
+    }
+  },
+  "module": {
+    "close": "Close and go back to my quilt",
+    "blockLabel": "Quilt block: {{done}} of {{total}} rounds sewn",
+    "rounds": "{{done}} of {{total}} rounds sewn",
+    "hints": {
+      "done": "Sewn in. Untick a check if you want to open it again.",
+      "doing": "Each check you tick sews one round onto the block.",
+      "ready": "Ready to sew. Each check you tick sews one round onto the block.",
+      "later": "It is easier after {{skill}}. You can still start it now."
+    },
+    "learn": "What to learn",
+    "general": "General steps: the catalog has no special content for this skill yet.",
+    "doneWhen": "Done when",
+    "start": "Start sewing",
+    "startHint": "or tick your first check",
+    "markDone": "Mark done",
+    "checksLeft_one": "Tick {{count}} more to finish.",
+    "checksLeft_other": "Tick {{count}} more to finish.",
+    "allTicked": "Every check is ticked.",
+    "reopenHint": "This block is done. Untick a check to open it again.",
+    "remove": "Remove from my path",
+    "outcome": {
+      "title": "{{skill}} is sewn in",
+      "cheer": "Nice work. {{done}} of {{total}} blocks done.",
+      "pathDone": "That was the last one: all {{total}} blocks are done. Your quilt is finished.",
+      "opensUp": "This opens up",
+      "couldTakeNext": "You could take next",
+      "stillSewing": "Still on your needle",
+      "back": "Back to my quilt"
+    }
+  },
+  "coach": {
+    "retry": "Retry AI coach",
+    "problems": {
+      "off": "The AI coach is switched off.",
+      "timeout": "The AI coach did not answer in time.",
+      "unavailable": "The AI coach could not be reached.",
+      "bad_answer": "The AI coach gave an answer that did not pass the checks."
+    },
+    "explain": {
+      "ask": "Explain it with what I know",
+      "uses": "Uses your {{skills}}",
+      "usesMore_one": "Uses your {{skills}} and {{count}} more",
+      "usesMore_other": "Uses your {{skills}} and {{count}} more",
+      "usesNothing": "Add skills to your profile for a closer fit.",
+      "asking": "Coach is threading the needle…",
+      "fromAi": "AI coach",
+      "fromRules": "Basic explanation, not from AI",
+      "bridge": "From {{skill}}:",
+      "firstStep": "First step:"
+    },
+    "note": {
+      "title": "One more block?",
+      "intro": "Your coach can look over your quilt and suggest one skill worth adding.",
+      "ask": "Ask the coach",
+      "asking": "Coach is looking over your quilt…",
+      "fromAi": "AI coach suggests",
+      "fromRules": "Basic tip, not from AI",
+      "rulesHint": "This tip comes from simple rules on the skill list.",
+      "near": "{{stage}}, next to {{skill}}",
+      "nothing": "There is nothing to add right now. Your quilt covers the skills close to it.",
+      "add": "Add to my quilt",
+      "notNow": "Not now",
+      "close": "Close note",
+      "addedTitle": "{{skill}} is in your quilt",
+      "addedHint": "It is pinned in your quilt with a “Coach pick” tag."
+    }
+  },
+  "demo": {
+    "label": "Demo only",
+    "failNext": "Make the next AI call fail",
+    "failNextArmed": "Done: the next AI call will fail."
+  }
+}

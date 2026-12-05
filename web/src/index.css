@@ -1,0 +1,337 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* The app has one look, and it is dark: <html class="dark"> is always set. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * The Patchwork look: a dark sewing table, cream paper, bright fabrics.
+ * Components use these names, never a raw colour code.
+ */
+@theme {
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
+
+  --color-night: #1a1f3d; /* the table */
+  --color-quilt: #222851; /* the backing of the quilt */
+  --color-panel: #232a55;
+  --color-sheet: #272e5c; /* the open module */
+  --color-well: #1a2046; /* inset controls */
+  --color-frame: #3a4378;
+  --color-cream: #f7f1e3;
+  --color-ink: #14193a; /* text on cream */
+  --color-mist: #c7cbea; /* quiet text on dark */
+  --color-slate: #454b72; /* quiet text on cream */
+  --color-gold: #ffc247;
+  --color-mint: #8ee6b4;
+  --color-forest: #0e3322; /* text on mint */
+  --color-coral: #ff6b52;
+  --color-violet: #5b3aa6;
+  --color-lilac: #c7aff5;
+  --color-rust: #af3c29;
+  --color-brick: #8e2a1a; /* warning text on cream */
+  --color-sky: #8fe3ff;
+  --color-salmon: #ff9c88;
+
+  --animate-fade: pw-fade 0.3s both;
+  --animate-drop: pw-drop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  --animate-zoom: pw-zoom 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.12) both;
+  --animate-pin: pw-pin 0.6s both;
+  --animate-bob: pw-bob 1.7s ease-in-out infinite;
+  --animate-pulse-gold: pw-pulse 2.2s ease-in-out infinite;
+  --animate-thread: pw-spin 1.4s linear infinite;
+  --animate-sew: pw-sew 1.3s 0.25s ease-out both;
+  /* A new round of fabric slides in from its own side of the block. */
+  --animate-sew-top: pw-top 0.65s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  --animate-sew-right: pw-right 0.65s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  --animate-sew-bottom: pw-bottom 0.65s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  --animate-sew-left: pw-left 0.65s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+
+  @keyframes pw-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes pw-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-54px) rotate(-8deg) scale(1.08);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pw-zoom {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pw-pin {
+    0% {
+      opacity: 0;
+      transform: translateY(-30px);
+    }
+    70% {
+      opacity: 1;
+      transform: translateY(3px);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pw-bob {
+    0%,
+    100% {
+      transform: none;
+    }
+    50% {
+      transform: translate(-5px, 6px) rotate(-7deg);
+    }
+  }
+  @keyframes pw-pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-gold) 0%, transparent);
+    }
+    50% {
+      box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-gold) 35%, transparent);
+    }
+  }
+  @keyframes pw-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes pw-sew {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes pw-top {
+    from {
+      opacity: 0;
+      transform: translateY(-26px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pw-right {
+    from {
+      opacity: 0;
+      transform: translateX(26px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pw-bottom {
+    from {
+      opacity: 0;
+      transform: translateY(26px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pw-left {
+    from {
+      opacity: 0;
+      transform: translateX(-26px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/*
+ * Fabrics. Each has two light and two dark cloths: l1, l2, d1, d2. A block
+ * picks its cloth by name while the app runs, so these are always written out
+ * ("static"), also when no class uses them.
+ */
+@theme static {
+  --color-fabric-teal-l1: #7fd6cf;
+  --color-fabric-teal-l2: #bcede8;
+  --color-fabric-teal-d1: #169c96;
+  --color-fabric-teal-d2: #0f726e;
+  --color-fabric-violet-l1: #c7aff5;
+  --color-fabric-violet-l2: #e5dafb;
+  --color-fabric-violet-d1: #7c55cf;
+  --color-fabric-violet-d2: #5b3aa6;
+  --color-fabric-amber-l1: #ffd066;
+  --color-fabric-amber-l2: #ffe7ae;
+  --color-fabric-amber-d1: #e69500;
+  --color-fabric-amber-d2: #b87300;
+  --color-fabric-coral-l1: #ffa28e;
+  --color-fabric-coral-l2: #ffd2c8;
+  --color-fabric-coral-d1: #dd5742;
+  --color-fabric-coral-d2: #af3c29;
+  --color-fabric-blue-l1: #97c2f8;
+  --color-fabric-blue-l2: #cfe2fc;
+  --color-fabric-blue-d1: #3676d9;
+  --color-fabric-blue-d2: #2459ab;
+  --color-fabric-green-l1: #a3dba5;
+  --color-fabric-green-l2: #d4f0d2;
+  --color-fabric-green-d1: #429751;
+  --color-fabric-green-d2: #2f7440;
+  --color-fabric-pink-l1: #f5abcc;
+  --color-fabric-pink-l2: #fbdae8;
+  --color-fabric-pink-d1: #cc4d82;
+  --color-fabric-pink-d2: #a13564;
+  --color-fabric-linen-l1: #dcd2b8;
+  --color-fabric-linen-l2: #efe9d8;
+  --color-fabric-linen-d1: #8288af;
+  --color-fabric-linen-d2: #666d94;
+}
+
+/* The names the shadcn components use, pointed at the Patchwork colours. */
+@theme inline {
+  --font-heading: var(--font-display);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: var(--color-night);
+  --foreground: var(--color-cream);
+  --card: var(--color-panel);
+  --card-foreground: var(--color-cream);
+  --popover: var(--color-sheet);
+  --popover-foreground: var(--color-cream);
+  --primary: var(--color-gold);
+  --primary-foreground: var(--color-ink);
+  --secondary: color-mix(in srgb, var(--color-cream) 10%, transparent);
+  --secondary-foreground: var(--color-cream);
+  --muted: color-mix(in srgb, var(--color-cream) 7%, transparent);
+  --muted-foreground: var(--color-mist);
+  --accent: color-mix(in srgb, var(--color-gold) 15%, transparent);
+  --accent-foreground: var(--color-cream);
+  --destructive: var(--color-salmon);
+  --border: color-mix(in srgb, var(--color-cream) 20%, transparent);
+  --input: color-mix(in srgb, var(--color-cream) 28%, transparent);
+  --ring: var(--color-gold);
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+  }
+
+  body {
+    @apply m-0 min-h-screen bg-background text-foreground;
+    /* a faint weave on the table */
+    background-image: repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-cream) 3%, transparent) 0 2px,
+      transparent 2px 6px
+    );
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@layer utilities {
+  /* The cloth prints of a quilt block. The colour comes from --cloth. */
+  .cloth-dots {
+    background:
+      radial-gradient(circle, rgb(255 255 255 / 0.8) 1.5px, transparent 2px) 0 0 / 10px 10px,
+      var(--cloth);
+  }
+  .cloth-plain {
+    background: var(--cloth);
+  }
+  .cloth-stripes {
+    background:
+      repeating-linear-gradient(45deg, rgb(255 255 255 / 0.18) 0 2px, transparent 2px 8px),
+      var(--cloth);
+  }
+  /* The squared paper behind the big block of an open module. */
+  .cutting-mat {
+    background-color: var(--color-well);
+    background-image:
+      linear-gradient(color-mix(in srgb, var(--color-cream) 7%, transparent) 1px, transparent 1px),
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--color-cream) 7%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 28px 28px;
+  }
+}
+
+@layer components {
+  /* The frame of the quilt: a thin cream seam inside, a soft shadow outside. */
+  .quilt-frame {
+    box-shadow:
+      inset 0 0 0 2px color-mix(in srgb, var(--color-cream) 20%, transparent),
+      0 20px 44px color-mix(in srgb, black 45%, transparent);
+  }
+  /* A sheet of cream paper lying on the table. */
+  .paper-shadow {
+    box-shadow: 0 16px 34px color-mix(in srgb, black 50%, transparent);
+  }
+}
