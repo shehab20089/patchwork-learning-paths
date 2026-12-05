@@ -91,7 +91,7 @@ The coach asks Claude for two things the rules cannot give:
 - **Explain a module** with the skills you already have: what carries over, what is different, and what to do first.
 - **Suggest one skill** to add to your path, with a reason that fits you.
 
-The rules decide what is possible. Claude only picks and explains. Every call to Claude has a time limit, and Go checks every answer: for example, a suggested skill must be one the rules offered. An answer that fails the checks gets one more attempt.
+The rules decide what is possible. Claude only picks and explains. Every call to Claude has a time limit, and Go checks every answer: for example, a suggested skill must be one the rules offered. An answer that fails the checks gets one more attempt, and Claude is told what was wrong with the first.
 
 **It works without AI.** When Claude is switched off, has no key, is too slow, not reachable or wrong, the same call still answers with status 200. The answer is then a basic one made by the rules, and it says so:
 

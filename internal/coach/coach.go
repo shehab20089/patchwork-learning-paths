@@ -129,8 +129,9 @@ func New(model Model, g *skillgraph.Graph, timeout time.Duration, log *slog.Logg
 
 // ask sends a question to the model and decodes the answer into a T. check
 // says whether the answer can be used. An answer that fails gets one more
-// attempt. A call that fails does not: the model client already retries
-// what is worth retrying.
+// attempt, and the model is told what was wrong with the first. A call that
+// fails gets no second attempt: the model client already retries what is
+// worth retrying.
 //
 // ask is a function and not a method because Go methods cannot have type
 // parameters.
@@ -142,6 +143,7 @@ func ask[T any](ctx context.Context, c *Coach, what string, q Question, check fu
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 
+	prompt := q.Prompt
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
 		text, err := c.model.Ask(ctx, q)
 		if err != nil {
@@ -161,6 +163,8 @@ func ask[T any](ctx context.Context, c *Coach, what string, q Question, check fu
 		// The answer itself is not logged: it can repeat what the learner
 		// wrote about themselves.
 		c.log.WarnContext(ctx, "coach: the answer failed the checks", "for", what, "attempt", attempt, "error", err)
+		// The next attempt gets the same question, plus what to fix.
+		q.Prompt = fmt.Sprintf("%s\nYour last answer could not be used: %v. Answer again and fix this.\n", prompt, err)
 	}
 	return none, ProblemBadAnswer
 }

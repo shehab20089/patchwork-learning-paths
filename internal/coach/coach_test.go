@@ -216,7 +216,33 @@ func TestExplainTriesAgainAfterABadAnswer(t *testing.T) {
 	got := f.coach(model, time.Second).Explain(context.Background(), f.learner.Profile, f.module("Golang"))
 
 	if got.Source != coach.SourceAI || len(model.asked) != 2 {
-		t.Errorf("source = %q after %d calls, want the model's answer after 2", got.Source, len(model.asked))
+		t.Fatalf("source = %q after %d calls, want the model's answer after 2", got.Source, len(model.asked))
+	}
+	// The second attempt is the same question, plus what was wrong.
+	first, second := model.asked[0].Prompt, model.asked[1].Prompt
+	const told = "Your last answer could not be used: the answer is not the JSON that was asked for"
+	if strings.Contains(first, "could not be used") {
+		t.Errorf("the first question already speaks of a bad answer:\n%s", first)
+	}
+	if !strings.HasPrefix(second, first) || !strings.Contains(second, told) {
+		t.Errorf("the second question = %q, want the first one plus what was wrong", second)
+	}
+}
+
+// TestExplainSaysWhichLimitWasBroken checks that a model that wrote too much
+// is told so, with the numbers, before its second attempt.
+func TestExplainSaysWhichLimitWasBroken(t *testing.T) {
+	f := newFixture(t)
+	tooLong := `{"summary": "s", "bridges": [{"from": "Git", "note": "n"}], "firstStep": "` + strings.Repeat("x", 301) + `"}`
+	model := &fakeModel{answers: []string{tooLong, goodExplanation}}
+
+	got := f.coach(model, time.Second).Explain(context.Background(), f.learner.Profile, f.module("Golang"))
+
+	if got.Source != coach.SourceAI || len(model.asked) != 2 {
+		t.Fatalf("source = %q after %d calls, want the model's answer after 2", got.Source, len(model.asked))
+	}
+	if want := "firstStep has 301 characters, the limit is 300"; !strings.Contains(model.asked[1].Prompt, want) {
+		t.Errorf("the second question = %q, want it to say %q", model.asked[1].Prompt, want)
 	}
 }
 
