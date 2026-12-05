@@ -7,11 +7,11 @@ Built for the "Go beyond your stack" hackathon.
 ## Stack
 
 - **Go 1.27**: the whole backend. Skill profile, gap analysis, learning path, progress and the AI coach all live here. It uses the standard-library HTTP server, stores data in SQLite through a driver written in Go, and asks Claude through the official Go SDK.
-- **React** in `web/` (not added yet): screens only. It shows what the Go API returns.
+- **React 19** with TypeScript and Vite in `web/`: screens only. They show what the Go API returns and send clicks. No rule lives in the browser. The Go server serves the built screens, so everything runs on one address.
 
 ## Status
 
-Work in progress.
+The five core capabilities work end to end, on screen and over the API.
 
 - [x] Skill graph loader (`internal/skillgraph`)
 - [x] Catalog of goal templates and module content (`internal/catalog`)
@@ -19,19 +19,37 @@ Work in progress.
 - [x] Storage in a SQLite file (`internal/sqlite`)
 - [x] HTTP API (`internal/httpapi`) and the server program (`cmd/server`)
 - [x] AI coach with a time limit, checked answers and a rule-based fallback (`internal/coach`)
-- [ ] Screens
+- [x] Screens (`web/`), served by Go (`internal/webui`)
 
 ## Run it locally
 
-You need [Go 1.27 or newer](https://go.dev/dl/). Nothing else: no database to install, no key, no C compiler.
+You need:
 
-From the folder of this repo:
+- [Go 1.27 or newer](https://go.dev/dl/)
+- [Node.js 22.22 or newer](https://nodejs.org/) (24 works too), only to build the screens
+
+Nothing else: no database to install, no key, no C compiler.
+
+From the folder of this repo, build the screens once:
+
+```
+cd web
+npm ci
+npm run build
+cd ..
+```
+
+Then start the server:
 
 ```
 go run ./cmd/server
 ```
 
-The server listens on <http://localhost:8080> and keeps its data in the file `patchwork.db`, which it creates on the first start. Stop it with Ctrl+C. To check that it runs, open <http://localhost:8080/api/health> or <http://localhost:8080/api/goal-templates> in a browser.
+Open <http://localhost:8080>. The first visit starts the setup: your skills, your goal, then your path.
+
+The server keeps its data in the file `patchwork.db`, which it creates on the first start. Delete that file to start again from an empty profile. Stop the server with Ctrl+C.
+
+**Without Node** the API still works: `go run ./cmd/server` alone is enough, and the start page then says that the screens are not built. To check the API, open <http://localhost:8080/api/health> or <http://localhost:8080/api/goal-templates>.
 
 Settings, all optional:
 
@@ -42,7 +60,8 @@ Settings, all optional:
 | `-skills` | `skills.json` | path of the skill graph file |
 | `-coach-model` | `claude-opus-5-5` | Claude model the AI coach asks, or `off` to run without AI |
 | `-coach-timeout` | `20s` | time limit for one answer of the AI coach |
-| `-demo` | off | adds a call that makes the next AI call fail, to show the fallback |
+| `-demo` | off | adds a call that makes the next AI call fail, to show the fallback. The screens then show a button for it |
+| `-web` | `web/dist` | folder of the built screens |
 
 Run the tests with:
 
@@ -51,6 +70,19 @@ go test ./...
 ```
 
 The tests need no key and no network: they talk to a stand-in for the Claude API.
+
+The screens have their own checks, run from `web/`: `npm test`, `npm run lint` and `npm run typecheck`.
+
+To work on the screens, start the Go server as above and run `npm run dev` in `web/`. Vite then serves the screens on <http://localhost:5173> with live reload and passes every `/api` call on to the Go server.
+
+## Screens
+
+There are two pages, **My path** and **Profile**, plus a short setup on the first visit.
+
+- **Setup** (skill profile and gap analysis): list the skills you have, pick a goal, and see the missing skills while you choose. Then remove or add skills before the path is made.
+- **My path** (learning path and progress): the path is a quilt with one block per module, in the suggested order. Open a block to see what to learn and its checks. Each ticked check sews one round onto the block. Several modules can be in progress at once. Marking a module done shows what it opens up and what comes next.
+- **Coach** (agent feature): inside a module, "Explain it with what I know". On My path, "Ask the coach" for one more skill. When the AI cannot answer, the same place shows a basic answer made by rules, says why, and offers a retry.
+- **Profile** (the path changes): change your skills or your goal and see what it does to your path before anything is saved: which modules are new, which leave, and that finished ones stay.
 
 ## AI coach
 
@@ -77,7 +109,7 @@ The rules decide what is possible. Claude only picks and explains. Every call to
 
 **To get AI answers**, sign in to Claude in your own terminal before you start the server: run `ant auth login`, or set the `ANTHROPIC_API_KEY` environment variable. The key is never a flag of this program, and it is never written to this repo, the database or the log. Without a key the server still starts, and the coach answers with rules.
 
-**To see the fallback on purpose**, start the server with `-demo` and send `POST /api/debug/coach/fail-next`. The next call to Claude then fails.
+**To see the fallback on purpose**, start the server with `-demo`. The screens then show the button "Make the next AI call fail" in the top bar (it sends `POST /api/debug/coach/fail-next`). The next call to Claude then fails, and Retry brings the AI answer back.
 
 ## API
 
@@ -85,6 +117,7 @@ Everything is JSON. `{user}` is a short id you pick, for example `demo`: there i
 
 | Call | What it does |
 |---|---|
+| `GET /api/health` | says that the server runs, and whether `-demo` is on |
 | `GET /api/skills?q=` | search the skill graph (no `q`: every skill) |
 | `GET /api/goal-templates` | ready-made goals: roles, projects, stacks |
 | `GET /api/users/{user}/profile` | the saved skill profile |
@@ -118,12 +151,11 @@ internal/learning/     the rules: profile, gap, path, progress
 internal/coach/        AI coach: asks Claude, checks the answer, falls back to rules
 internal/sqlite/       saves and loads data
 internal/httpapi/      routes and JSON in and out
-web/                   React screens
+internal/webui/        serves the built screens
+web/                   React screens: src/features/<feature> holds api, hooks, components, routes
 skills.json            the given skill graph, unchanged
 STACK_TIERS.md         the given stack tiers table, unchanged
 CHALLENGE.md           the challenge brief (the starter kit's README, unchanged)
 .worklog/README.md     decision log
 AGENTS.md              rules for the coding agent
 ```
-
-Folders that do not exist yet are added as the work reaches them.

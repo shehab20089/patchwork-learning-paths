@@ -7,7 +7,7 @@ Rules for any coding agent working in this repo. Read this before changing code.
 A learning-path service for a hackathon. A developer stores a skill profile and a goal, sees the missing skills, gets a path of modules, tracks progress per module, and gets help from an AI coach.
 
 - **Backend: Go.** Every rule and every AI call lives here. This is the scored stack.
-- **Screens: React** in `web/` (added later). They show what the API returns and send clicks. No rules there.
+- **Screens: React** in `web/`. They show what the API returns and send clicks. No rules there.
 
 ## Layout
 
@@ -19,6 +19,7 @@ internal/learning/     the rules: profile, goal, gap, path, module status, what 
 internal/coach/        AI coach: call with a time limit, check the answer, rule-based fallback
 internal/sqlite/       saves and loads data
 internal/httpapi/      routes and JSON in and out. No rules here.
+internal/webui/        serves the built screens (web/dist)
 web/                   React screens
 skills.json            the given skill graph. Do not edit it.
 .worklog/README.md     decision log
@@ -41,6 +42,16 @@ Packages are grouped by job. Inside a package, files are named by feature (`prof
 - Small interfaces, declared by the code that uses them.
 - Table-driven tests next to the code. Log with `log/slog`.
 - Do not write TypeScript in Go: no class-style getters and setters, no needless interfaces.
+
+## Screens (`web/`)
+
+- React 19, TypeScript, Vite, Tailwind 4, TanStack Query, Zustand, react-hook-form with zod, React Router, i18next.
+- One folder per feature in `src/features/` (`skills`, `profile`, `path`, `gap`, `demo`), each with `api/`, `hooks/`, `components/`, `routes/` and an `index.ts`. Other code imports a feature only through its `index.ts`.
+- A component reads from a hook. A hook calls the API functions in `api/`. A component never calls axios.
+- Server data lives only in the TanStack Query cache. Query keys come only from the key files. Stores hold what is open on screen, never server data.
+- **No rules in the browser.** The order of the modules, what is ready, what comes next and what a change does to the path come from Go. If a screen needs a new fact, add it to the Go answer.
+- Every text goes through `t()` and lives in `src/localization/en.json`. Colours come from the tokens in `src/index.css`.
+- Before a commit that touches `web/`: `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` must be clean.
 
 ## AI coach
 

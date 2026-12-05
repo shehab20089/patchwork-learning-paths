@@ -114,7 +114,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Choice:** React screens that only show what the Go API returns and send clicks. No rule lives in the browser. The Go server also serves the built screens, so one address runs everything.
 - **Why:** the video must show the capabilities on screen, and React is where I am fast. An organizer confirmed in the hackathon chat that layers on top may use any tech. Trade-off: two toolchains, and the screens must be built once (Node) before Go can serve them. The built files are not in the repo.
 - **Agent's role:** the agent first advised plain pages made by the server, without React. I showed it the organizer's answer and overruled it.
-- **Commits:** none yet
+- **Commits:** `00c7351`, `a22c7c0`
 - **Looking back:** answered at the end
 
 ### D7. The "Patchwork" design: the path is a quilt of modules
@@ -125,8 +125,8 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Options considered:** a plain list of steps; a metro map with one line per goal; a quilt with one block per missing skill.
 - **Choice:** the quilt. Each missing skill is a block, each ticked check sews one more round into it, and the only navigation is My path and Profile.
 - **Why:** it shows the status of every module at a glance, and a goal change becomes visible: blocks leave, arrive or stay. Trade-off: more front-end work than a list.
-- **Agent's role:** the agent ranked another concept first. I chose this one, and noted two weak points to fix while building: "later" blocks are too faint, and the order is hard to see.
-- **Commits:** none yet
+- **Agent's role:** the agent ranked another concept first. I chose this one, and noted two weak points to fix while building: "later" blocks are too faint, and the order is hard to see. Both are fixed in the build: stronger outlines, a number on every block and a "Next up" list.
+- **Commits:** `a22c7c0`
 - **Looking back:** answered at the end
 
 ### D8. The AI coach sits on top of the rules and has a rule-based fallback
@@ -138,7 +138,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Choice:** the rules build the gap and the path, and list which skills may be suggested. The coach asks Claude to explain a module with what the learner already knows, and to pick one skill from that list. Every call has a time limit (20 seconds unless changed), Claude must answer in a fixed JSON shape, and Go checks the answer. A bad answer gets one more attempt. On failure the same call answers with rules, says why, and can be retried.
 - **Why:** the product never depends on the model being up, and a wrong answer cannot change the path unchecked. Trade-offs: the AI part looks smaller than in a chat-first product, and a learner with no key waits about a second before the rule-based answer shows.
 - **Agent's role:** the agent proposed this split in the plan and I accepted it. While building, it read the source of the Claude SDK instead of guessing its calls, and a test against a local stand-in for the Claude API caught one wrong guess (which header carries the key). I cannot check the live Claude call from the agent's shell, because the key stays in my own terminal. A chat that can act on the path may follow as an extension, on the same checked actions.
-- **Commits:** `4fbe3be`, `f712af7`
+- **Commits:** `4fbe3be`, `f712af7`, `b83f7d0`
 - **Looking back:** answered at the end
 
 ### D9. SQLite in one file for storage
@@ -162,7 +162,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Choice:** the second. A component reads from a hook, and the hook calls the Go API. The browser does not work out anything Go already answers: the order, what is ready, what a change does to the path.
 - **Why:** I can read and fix it quickly, and the split of D6 stays visible in the code. Trade-off: more files than a small demo needs.
 - **Agent's role:** I told the agent to follow my React conventions, which I keep as an agent skill. It wrote every file by hand and did not run or copy the generator script of that skill, because of the rule about earlier own code. It kept the texts in English only, all in one translation file.
-- **Commits:** none yet
+- **Commits:** `a22c7c0`
 - **Looking back:** answered at the end
 
 ## Anything else
