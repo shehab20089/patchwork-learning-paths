@@ -66,7 +66,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Choice:** `cmd/server` plus `internal/` packages by job: `skillgraph`, `catalog`, `learning` (the rules), `coach`, `sqlite`, `httpapi`. Files inside a package are named by feature. Routing uses the standard library.
 - **Why:** this is the layout in Go's own guide, and the compiler keeps `internal/` private. The rules package imports none of the others, so it can be tested alone. The standard router matches methods and path parts since Go 1.22, which is enough for about 20 routes. I did not take feature folders because the features change each other (profile, then path, then progress), and Go does not compile two packages that import each other. Trade-off: one feature is spread over three packages.
 - **Agent's role:** I asked the agent to research layouts that are popular in Go and to recommend one. Its first explanations were too abstract for me, so I made it explain again with pictures and a walk-through until I could follow one request from start to end. Then I challenged it: my React code is grouped by feature, so why not here? It compared both, and I decided to keep packages by job.
-- **Commits:** `e1bac00`, `f091f69`, `60010bd`
+- **Commits:** `e1bac00`, `f091f69`, `60010bd`, `eadaab4`
 - **Looking back:** answered at the end
 
 ### D3. Write a small catalog by hand for what the skill graph lacks
@@ -78,7 +78,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Choice:** a hand-written `catalog.json` that is built into the binary: 8 goal templates and 21 modules, each with a rough number of hours. Go adds the hours up: for the path, for what is left, and for the list in the setup when a skill is left out. It uses skill names, not ids, so people can read it. Every other skill gets a general module made from its name. A parent in the graph becomes a "learn this first" link, except for group labels such as DevOps.
 - **Why:** the path must work with no AI at all, because the failing LLM call is scored and a judge may run the service without a key. Fixed content is also easy to test. Trade-offs: the 79 skills without an entry get thin content, and the catalog is one opinion, not a standard.
 - **Agent's role:** the agent proposed the file format and drafted the entries. The checks sit on each module because I had told it earlier that progress belongs to the module, not to a page of its own. The loader checks every name against the graph and refuses loops in the order, so a typo fails the tests.
-- **Commits:** `06a966e`, `8598129`, `f9a6c40`
+- **Commits:** `06a966e`, `8598129`, `f9a6c40`, `eadaab4`
 - **Looking back:** the hours came late. The README of the kit does not ask how long a path takes, but the challenge page does ("the steps to get there, and how long they'll take"). I only saw it on day 2, when I had the agent read the challenge page and the organizers' answers again and compare them with what we had built. Because the content was already a file written by hand, the fix was small: one number per module, added up in Go, with no AI. Next time I compare the build with every source of the requirements on day 1.
 
 ### D4. Progress belongs to each module, and the order is advice
@@ -90,7 +90,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Choice:** every module has its own status (not started, in progress, done) and its own checks. Any number can be in progress. "Ready" and "waits for" are worked out from the catalog and shown as advice: nothing is locked. A module can be marked done only when all its checks are ticked, and the reply says what opened up and what to do next.
 - **Why:** this is how people really learn, and a lock would only make them lie to the tool. Trade-off: "what comes next" is a list and not one answer, so the rules give it an order: modules in progress first, then the ones that just opened.
 - **Agent's role:** the agent's first designs all used the four requirements as navigation pages. I rejected that and described the model I wanted. The agent repeated it back and I confirmed it. Here it turned the model into rules and tests, with one test that walks through the whole demo story.
-- **Commits:** `142fa56`
+- **Commits:** `142fa56`, `eadaab4`
 - **Looking back:** answered at the end
 
 ### D5. A profile change re-pieces the path, with a preview first
@@ -102,7 +102,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Choice:** work out the new gap and compare by skill. Done modules stay. Modules the learner added by hand or took from the coach stay. Modules the learner removed stay out until they add them again. Anything else that is no longer needed is set aside, not deleted, so its ticks come back if it returns. The learner sees New, Out and Stays before anything is saved.
 - **Why:** losing ticks after a goal change is the fastest way to lose trust, and the learner's own choices should win over the planner. Trade-off: a path can hold done modules that the new goal does not need.
 - **Agent's role:** "finished blocks stay" and "preview first" come from the design I chose. The agent filled in the edge cases, for example that a module removed by hand stays out even when a new goal needs it.
-- **Commits:** `142fa56`
+- **Commits:** `142fa56`, `eadaab4`, `f8ecc83`
 - **Looking back:** answered at the end
 
 ### D6. React shows the screens, Go owns every rule
@@ -138,7 +138,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Choice:** the rules build the gap and the path, and list which skills may be suggested. The coach asks Claude to explain a module with what the learner already knows, and to pick one skill from that list. Every call has a time limit (20 seconds unless changed), Claude must answer in a fixed JSON shape, and Go checks the answer. A bad answer gets one more attempt. On failure the same call answers with rules and says why. It offers a retry only when a retry can help, so not when the server has no key.
 - **Why:** the product never depends on the model being up, and a wrong answer cannot change the path unchecked. Trade-offs: the AI part looks smaller than in a chat-first product, and a learner with no key waits about a second before the rule-based answer shows. Later I asked whether to support other AI providers, so that a judge could use any key. I kept Claude only: one client that is tested well is worth more than several that are not. Instead, "no key" became a normal state with its own message, and one test runs the whole program without a key.
 - **Agent's role:** the agent proposed this split in the plan and I accepted it. While building, it read the source of the Claude SDK instead of guessing its calls, and a test against a local stand-in for the Claude API caught one wrong guess (which header carries the key). The agent never gets the key: I paste it into my own terminal, and the agent then tests the running service. The first such test showed one explanation in four thrown away for being too long. Now the prompt states a length for each part, and a second attempt is told what was wrong with the first. The SDK keeps its "no credentials" error type internal, so the agent matches its text, and a test fails if that text changes. A chat that can act on the path may follow as an extension, on the same checked actions.
-- **Commits:** `4fbe3be`, `f712af7`, `b83f7d0`, `0103ac8`, `ba140f5`
+- **Commits:** `4fbe3be`, `f712af7`, `b83f7d0`, `0103ac8`, `ba140f5`, `eadaab4`
 - **Looking back:** answered at the end
 
 ### D9. SQLite in one file for storage
@@ -150,7 +150,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Choice:** SQLite through Go's standard `database/sql` package, behind a small save-and-load interface.
 - **Why:** nothing to install, no password to keep out of the repo, one command to run. The rules do not know the database, so it can be swapped. Trade-offs: one writer at a time, and not what a large service would use.
 - **Agent's role:** the agent picked SQLite. I stopped it before it built the storage and asked why not SQL Server or MySQL, and whether SQLite would hold for the extensions I plan (MCP, RAG, a chat that acts on the path). It compared them and I agreed.
-- **Commits:** `a1d36fb`
+- **Commits:** `a1d36fb`, `eadaab4`
 - **Looking back:** answered at the end
 
 ### D10. The screens use the React structure I know
@@ -186,7 +186,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Choice:** the last. Go says when a path is done: it has modules and all of them are done (`done` in the path answer, `pathDone` after "Mark done"). The dialog then shows every module joining into one picture. My path shows the skills of the learner's profile next to what they learned, and two ways on: add a skill, or set a new goal. When a module is added or opened again, the normal page is back.
 - **Why:** the end of the path is what the learner works for, and it shows start, result and next step on one screen. The browser still decides nothing. Trade-offs: a second look of the main page to keep working, and animation that is switched off for people who ask their system for less motion.
 - **Agent's role:** I raised it as an idea. The agent had a separate design session draw it, showed me the pictures, and built it only after I said yes. Its browser test found two flaws that it fixed: the page stayed scrolled down after the moment, and a stage with two lines of squares lost its striped filling.
-- **Commits:** `a177e61`
+- **Commits:** `a177e61`, `f8ecc83`
 - **Looking back:** answered at the end
 
 ## Anything else
