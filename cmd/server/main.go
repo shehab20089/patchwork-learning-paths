@@ -1,5 +1,6 @@
 // Command server runs the learning-path service: the JSON API on top of the
-// rules, with the data in a SQLite file and an AI coach that asks Claude.
+// rules, with the data in a SQLite file and an AI coach that asks Claude. It
+// also serves the screens, once they are built.
 //
 // This file only starts things: it reads the settings, connects the parts,
 // serves, and shuts down cleanly. The rules are in internal/learning.
@@ -30,6 +31,7 @@ import (
 	"github.com/shehab20089/patchwork-learning-paths/internal/learning"
 	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
 	"github.com/shehab20089/patchwork-learning-paths/internal/sqlite"
+	"github.com/shehab20089/patchwork-learning-paths/internal/webui"
 )
 
 func main() {
@@ -51,6 +53,7 @@ func run(ctx context.Context, args []string, logs io.Writer) error {
 	coachModel := flags.String("coach-model", "claude-opus-5-5", `Claude model the AI coach asks, or "off" to run without AI`)
 	coachTimeout := flags.Duration("coach-timeout", 20*time.Second, "time limit for one answer of the AI coach")
 	demo := flags.Bool("demo", false, "add POST /api/debug/coach/fail-next, which makes the next AI call fail")
+	webDir := flags.String("web", "web/dist", "folder of the built screens (made by \"npm run build\" in web)")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil // -h printed the usage: that is not a failure
@@ -92,8 +95,19 @@ func run(ctx context.Context, args []string, logs io.Writer) error {
 	}
 	api.Coach, api.FailSwitch = newCoach(*coachModel, *coachTimeout, *demo, graph, log)
 
+	// The API answers under /api/. Every other address belongs to the screens.
+	screens := os.DirFS(*webDir)
+	hasScreens := webui.Built(screens)
+	mux := http.NewServeMux()
+	mux.Handle("/api/", httpapi.New(api).Handler())
+	if hasScreens {
+		mux.Handle("/", webui.Handler(screens))
+	} else {
+		mux.Handle("/", webui.NotBuilt(*webDir))
+	}
+
 	server := &http.Server{
-		Handler: httpapi.New(api).Handler(),
+		Handler: mux,
 		// Time limits, so a slow or stuck caller cannot hold a connection
 		// open for ever.
 		ReadHeaderTimeout: 5 * time.Second,
@@ -109,7 +123,11 @@ func run(ctx context.Context, args []string, logs io.Writer) error {
 		return fmt.Errorf("listen on %s: %w", *addr, err)
 	}
 	log.Info("listening", "url", "http://"+listener.Addr().String(),
-		"skills", graph.Len(), "db", *dbPath, "coach", *coachModel, "demo", api.FailSwitch != nil)
+		"skills", graph.Len(), "db", *dbPath, "coach", *coachModel, "demo", api.FailSwitch != nil,
+		"screens", hasScreens)
+	if !hasScreens {
+		log.Warn("the screens are not built: only the API is served", "web", *webDir)
+	}
 
 	// Serve blocks, so it runs in its own goroutine and reports back through
 	// the channel. The select below waits for whichever comes first.

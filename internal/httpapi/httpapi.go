@@ -105,8 +105,16 @@ func (a *API) Handler() http.Handler {
 	return a.logRequests(mux)
 }
 
+// healthView is the answer of GET /api/health.
+type healthView struct {
+	Status string `json:"status"`
+	// Demo is true when the route that makes the next AI call fail exists.
+	// The screens show their demo button only then.
+	Demo bool `json:"demo"`
+}
+
 func (a *API) health(w http.ResponseWriter, _ *http.Request) error {
-	return writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	return writeJSON(w, http.StatusOK, healthView{Status: "ok", Demo: a.failSwitch != nil})
 }
 
 // logRequests writes one log line per request. It never logs a body.

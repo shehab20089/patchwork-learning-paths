@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -120,6 +121,46 @@ func TestRun(t *testing.T) {
 		t.Errorf("POST fail-next without -demo = %d %s, want 404", status, body)
 	}
 
+	if err := stop(); err != nil {
+		t.Errorf("run after a stop = %v, want nil", err)
+	}
+}
+
+// TestRunScreens checks that the program serves the built screens next to
+// the API, and says what to do when they are not built.
+func TestRunScreens(t *testing.T) {
+	const page = "<!doctype html><title>Patchwork</title>"
+	dist := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dist, "index.html"), []byte(page), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	url, stop := start(t, "-coach-model", "off", "-web", dist)
+	// /profile is a screen of the app, not a file: it gets the page too.
+	for _, path := range []string{"/", "/profile"} {
+		if status, body := call(t, "GET", url+path, ""); status != http.StatusOK || body != page {
+			t.Errorf("GET %s = %d %s, want 200 with the page", path, status, body)
+		}
+	}
+	// The API is still there, and an unknown API address stays JSON.
+	if status, body := call(t, "GET", url+"/api/health", ""); status != http.StatusOK || !strings.Contains(body, `"status":"ok"`) {
+		t.Errorf("GET /api/health = %d %s, want 200 with status ok", status, body)
+	}
+	if status, body := call(t, "GET", url+"/api/nothing", ""); status != http.StatusNotFound || !strings.Contains(body, `"code":"not_found"`) {
+		t.Errorf("GET /api/nothing = %d %s, want 404 as JSON", status, body)
+	}
+	if err := stop(); err != nil {
+		t.Errorf("run after a stop = %v, want nil", err)
+	}
+
+	// No built screens: the API works and the start page says how to build.
+	url, stop = start(t, "-coach-model", "off", "-web", filepath.Join(dist, "missing"))
+	if status, body := call(t, "GET", url+"/", ""); status != http.StatusNotFound || !strings.Contains(body, "npm run build") {
+		t.Errorf("GET / without screens = %d %s, want 404 with the build hint", status, body)
+	}
+	if status, body := call(t, "GET", url+"/api/health", ""); status != http.StatusOK {
+		t.Errorf("GET /api/health without screens = %d %s, want 200", status, body)
+	}
 	if err := stop(); err != nil {
 		t.Errorf("run after a stop = %v, want nil", err)
 	}

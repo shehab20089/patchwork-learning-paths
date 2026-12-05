@@ -14,3 +14,6 @@
 # Frontend
 web/node_modules/
 web/dist/
+
+# The example of the frontend settings holds no secret
+!.env.example

@@ -230,11 +230,23 @@ func wantNames(t *testing.T, what string, got []string, want ...string) {
 }
 
 func TestHealth(t *testing.T) {
-	s := newServer(t)
-	var got struct{ Status string }
-	s.do("GET", "/api/health", "", http.StatusOK, &got)
-	if got.Status != "ok" {
-		t.Errorf("status = %q, want ok", got.Status)
+	type health struct {
+		Status string
+		Demo   bool
+	}
+
+	var got health
+	newServer(t).do("GET", "/api/health", "", http.StatusOK, &got)
+	if want := (health{Status: "ok"}); got != want {
+		t.Errorf("health = %+v, want %+v", got, want)
+	}
+
+	// A server started for a demo says so: the screens then show the button
+	// that makes the next AI call fail.
+	demo := newServerWith(t, setup{model: &fakeModel{}, demo: true})
+	demo.do("GET", "/api/health", "", http.StatusOK, &got)
+	if want := (health{Status: "ok", Demo: true}); got != want {
+		t.Errorf("health of a demo server = %+v, want %+v", got, want)
 	}
 }
 
