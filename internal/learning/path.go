@@ -1,0 +1,268 @@
+package learning
+
+import (
+	"cmp"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/shehab20089/patchwork-learning-paths/internal/catalog"
+	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
+)
+
+// Status is where a module stands. It belongs to each module: any number of
+// modules can be in progress at the same time, and there is no single
+// "current step".
+type Status string
+
+// The statuses of a module.
+const (
+	StatusNotStarted Status = "not_started"
+	StatusInProgress Status = "in_progress"
+	StatusDone       Status = "done"
+)
+
+// Source says how a module got into the path.
+type Source string
+
+// The ways a module can get into the path.
+const (
+	SourceGoal   Source = "goal"   // the goal needs the skill
+	SourceParent Source = "parent" // a goal skill builds on it
+	SourceAdded  Source = "added"  // the learner added it by hand
+	SourceCoach  Source = "coach"  // the learner accepted a suggestion of the AI coach
+)
+
+// Aside says who took a module out of the path. A module that is set aside
+// keeps its status and its ticks, so they come back if the module returns.
+type Aside string
+
+// Who can set a module aside.
+const (
+	AsideNo     Aside = ""            // the module is in the path
+	AsideByYou  Aside = "you"         // the learner removed it by hand
+	AsideByGoal Aside = "goal_change" // a profile change made it unneeded
+)
+
+// Module is one skill to learn, with the learner's progress on it.
+type Module struct {
+	Skill  skillgraph.ID
+	Status Status
+	Source Source
+	// Ticked holds the numbers of the ticked checks. Checks count from 1 and
+	// the numbers are kept in rising order.
+	Ticked []int
+	Aside  Aside
+}
+
+// Path is a learner's set of modules. It also holds the modules that were
+// set aside. The order of Modules has no meaning: View works out the order
+// to show.
+type Path struct {
+	Modules []Module
+}
+
+// find returns the module for a skill, set aside or not, or nil.
+func (p *Path) find(id skillgraph.ID) *Module {
+	for i := range p.Modules {
+		if p.Modules[i].Skill == id {
+			return &p.Modules[i]
+		}
+	}
+	return nil
+}
+
+// clone returns a copy that shares no memory with p.
+func (p Path) clone() Path {
+	modules := slices.Clone(p.Modules)
+	for i := range modules {
+		modules[i].Ticked = slices.Clone(modules[i].Ticked)
+	}
+	return Path{Modules: modules}
+}
+
+// ModuleView is a module with everything worked out for showing it.
+type ModuleView struct {
+	Skill       skillgraph.Skill
+	Stage       int
+	Status      Status
+	Source      Source
+	ChecksDone  int
+	ChecksTotal int
+	// Ready is true for a module that is not started and waits for nothing.
+	Ready bool
+	// WaitsFor lists the modules of the path that this one is better learned
+	// after and that are not done yet. It is advice: any module can be
+	// started at any time.
+	WaitsFor []skillgraph.Skill
+}
+
+// Progress counts how far a path is.
+type Progress struct {
+	ModulesDone  int
+	ModulesTotal int
+	ChecksDone   int
+	ChecksTotal  int
+}
+
+// PathView is a path worked out for showing it.
+type PathView struct {
+	Progress Progress
+	// Modules is in path order: by stage, then modules before the ones that
+	// come after them, then by name.
+	Modules []ModuleView
+}
+
+// View works out the order, the progress and the readiness of every module
+// in the path. Modules that were set aside are left out.
+func (pl *Planner) View(p Path) PathView {
+	inPath := make(map[skillgraph.ID]Module, len(p.Modules))
+	ids := make([]skillgraph.ID, 0, len(p.Modules))
+	for _, m := range p.Modules {
+		if m.Aside == AsideNo {
+			inPath[m.Skill] = m
+			ids = append(ids, m.Skill)
+		}
+	}
+
+	var view PathView
+	for _, sp := range pl.arrange(ids) {
+		m := inPath[sp.skill.ID]
+		mv := ModuleView{
+			Skill:       sp.skill,
+			Stage:       sp.content.Stage,
+			Status:      m.Status,
+			Source:      m.Source,
+			ChecksDone:  min(len(m.Ticked), len(sp.content.Checks)),
+			ChecksTotal: len(sp.content.Checks),
+		}
+		if m.Status != StatusDone {
+			for _, before := range sp.after {
+				if inPath[before].Status != StatusDone {
+					earlier, _ := pl.graph.Skill(before)
+					mv.WaitsFor = append(mv.WaitsFor, earlier)
+				}
+			}
+		}
+		mv.Ready = m.Status == StatusNotStarted && len(mv.WaitsFor) == 0
+
+		view.Modules = append(view.Modules, mv)
+		view.Progress.ModulesTotal++
+		view.Progress.ChecksTotal += mv.ChecksTotal
+		view.Progress.ChecksDone += mv.ChecksDone
+		if m.Status == StatusDone {
+			view.Progress.ModulesDone++
+		}
+	}
+	return view
+}
+
+// Check is one "done when" line of a module.
+type Check struct {
+	Number int // counts from 1
+	Text   string
+	Ticked bool
+}
+
+// ModuleDetail is one module with its learning content.
+type ModuleDetail struct {
+	ModuleView
+	Learn  []string
+	Checks []Check
+	// General is true when the content was made from the skill's name
+	// because the catalog has no entry for it.
+	General bool
+}
+
+// Module returns one module of the path with its content and its checks.
+func (pl *Planner) Module(p Path, id skillgraph.ID) (ModuleDetail, error) {
+	m, content, err := pl.module(&p, id)
+	if err != nil {
+		return ModuleDetail{}, err
+	}
+	detail := ModuleDetail{Learn: content.Learn, General: content.General}
+	for i, text := range content.Checks {
+		_, ticked := slices.BinarySearch(m.Ticked, i+1)
+		detail.Checks = append(detail.Checks, Check{Number: i + 1, Text: text, Ticked: ticked})
+	}
+	for _, mv := range pl.View(p).Modules {
+		if mv.Skill.ID == id {
+			detail.ModuleView = mv
+		}
+	}
+	return detail, nil
+}
+
+// module returns the module of the path for a skill, with its content. It
+// fails if the path has no such module or the module is set aside.
+func (pl *Planner) module(p *Path, id skillgraph.ID) (*Module, catalog.Module, error) {
+	m := p.find(id)
+	if m == nil || m.Aside != AsideNo {
+		return nil, catalog.Module{}, fmt.Errorf("%w: the path has no module %d", ErrNotFound, id)
+	}
+	content, _ := pl.catalog.Module(id)
+	return m, content, nil
+}
+
+// spot is where one skill sits among the skills that are learned together.
+type spot struct {
+	skill   skillgraph.Skill
+	content catalog.Module
+	after   []skillgraph.ID // the skills of the same set that this one comes after
+	depth   int             // length of the longest chain of "after" links below it
+}
+
+// arrange puts skills in path order: by stage, then modules before the ones
+// that come after them, then by name. Ids that are not in the graph and
+// repeated ids are dropped.
+//
+// Only "after" links between skills of the set count. A module never comes
+// after one from a later stage (the catalog checks this), so sorting by
+// stage and then by depth always puts a module behind what it comes after.
+func (pl *Planner) arrange(ids []skillgraph.ID) []spot {
+	spots := make(map[skillgraph.ID]*spot, len(ids))
+	for _, id := range ids {
+		skill, ok := pl.graph.Skill(id)
+		if !ok {
+			continue
+		}
+		content, _ := pl.catalog.Module(id)
+		spots[id] = &spot{skill: skill, content: content}
+	}
+	for _, sp := range spots {
+		for _, before := range sp.content.After {
+			if _, ok := spots[before]; ok {
+				sp.after = append(sp.after, before)
+			}
+		}
+	}
+
+	// The catalog has no loops in its "after" links, so this ends.
+	depths := make(map[skillgraph.ID]int, len(spots))
+	var depthOf func(skillgraph.ID) int
+	depthOf = func(id skillgraph.ID) int {
+		if d, ok := depths[id]; ok {
+			return d
+		}
+		d := 0
+		for _, before := range spots[id].after {
+			d = max(d, depthOf(before)+1)
+		}
+		depths[id] = d
+		return d
+	}
+
+	out := make([]spot, 0, len(spots))
+	for id, sp := range spots {
+		sp.depth = depthOf(id)
+		out = append(out, *sp)
+	}
+	slices.SortFunc(out, func(a, b spot) int {
+		return cmp.Or(
+			cmp.Compare(a.content.Stage, b.content.Stage),
+			cmp.Compare(a.depth, b.depth),
+			cmp.Compare(strings.ToLower(a.skill.Name), strings.ToLower(b.skill.Name)),
+		)
+	})
+	return out
+}

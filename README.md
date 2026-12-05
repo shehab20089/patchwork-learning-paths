@@ -15,7 +15,7 @@ Work in progress.
 
 - [x] Skill graph loader (`internal/skillgraph`)
 - [x] Catalog of goal templates and module content (`internal/catalog`)
-- [ ] Rules: profile, gap, path, progress
+- [x] Rules: profile, gap, path, progress, profile change (`internal/learning`)
 - [ ] HTTP API and storage
 - [ ] AI coach with a fallback
 - [ ] Screens

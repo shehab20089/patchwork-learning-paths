@@ -76,6 +76,30 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** a hand-written `catalog.json` that is built into the binary: 8 goal templates and 21 modules. It uses skill names, not ids, so people can read it. Every other skill gets a general module made from its name. A parent in the graph becomes a "learn this first" link, except for group labels such as DevOps.
 - **Why:** the path must work with no AI at all, because the failing LLM call is scored and a judge may run the service without a key. Fixed content is also easy to test. Trade-offs: the 79 skills without an entry get thin content, and the catalog is one opinion, not a standard.
 - **Agent's role:** the agent proposed the file format and drafted the entries. The checks sit on each module because I had told it earlier that progress belongs to the module, not to a page of its own. The loader checks every name against the graph and refuses loops in the order, so a typo fails the tests.
+- **Commits:** `06a966e`
+- **Looking back:** answered at the end
+
+### D4. Progress belongs to each module, and the order is advice
+
+- **When:** day 2
+- **Area:** rules
+- **Context:** the first designs had one page each for profile, gaps, path and progress, and one "current step". I study several things at once, and progress on a page of its own made no sense to me.
+- **Options considered:** a line of steps with one current step and locked later steps; a strict graph where a module opens only when the ones before it are done; a status on every module, with "better after X" shown as advice.
+- **Choice:** every module has its own status (not started, in progress, done) and its own checks. Any number can be in progress. "Ready" and "waits for" are worked out from the catalog and shown as advice: nothing is locked. A module can be marked done only when all its checks are ticked, and the reply says what opened up and what to do next.
+- **Why:** this is how people really learn, and a lock would only make them lie to the tool. Trade-off: "what comes next" is a list and not one answer, so the rules give it an order: modules in progress first, then the ones that just opened.
+- **Agent's role:** the agent's first designs all used the four requirements as navigation pages. I rejected that and described the model I wanted. The agent repeated it back and I confirmed it. Here it turned the model into rules and tests, with one test that walks through the whole demo story.
+- **Commits:** added in the next commit
+- **Looking back:** answered at the end
+
+### D5. A profile change re-pieces the path, with a preview first
+
+- **When:** day 2
+- **Area:** rules
+- **Context:** the brief asks what happens if the path changes. A learner can change the goal, learn a skill somewhere else, or remove a module.
+- **Options considered:** build the path from zero on every change; never touch a path once it exists; compare the old and the new path skill by skill and keep the progress.
+- **Choice:** work out the new gap and compare by skill. Done modules stay. Modules the learner added by hand or took from the coach stay. Modules the learner removed stay out until they add them again. Anything else that is no longer needed is set aside, not deleted, so its ticks come back if it returns. The learner sees New, Out and Stays before anything is saved.
+- **Why:** losing ticks after a goal change is the fastest way to lose trust, and the learner's own choices should win over the planner. Trade-off: a path can hold done modules that the new goal does not need.
+- **Agent's role:** "finished blocks stay" and "preview first" come from the design I chose. The agent filled in the edge cases, for example that a module removed by hand stays out even when a new goal needs it.
 - **Commits:** added in the next commit
 - **Looking back:** answered at the end
 

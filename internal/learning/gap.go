@@ -1,0 +1,84 @@
+package learning
+
+import (
+	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
+)
+
+// Reason says why a skill is in the gap.
+type Reason string
+
+// The reasons a skill can be missing.
+const (
+	ReasonGoal   Reason = "goal"   // the goal needs it
+	ReasonParent Reason = "parent" // a skill the goal needs builds on it
+)
+
+// MissingSkill is one skill the learner needs and does not have.
+type MissingSkill struct {
+	Skill  skillgraph.Skill
+	Stage  int
+	Reason Reason
+	// For is the goal skill that builds on this one. It is set only when
+	// Reason is ReasonParent.
+	For skillgraph.Skill
+}
+
+// Why says in one sentence why the skill is listed.
+func (m MissingSkill) Why() string {
+	if m.Reason == ReasonParent {
+		return m.For.Name + " builds on it."
+	}
+	return "Your goal needs it."
+}
+
+// Gap is the result of comparing a profile with its goal.
+type Gap struct {
+	// Missing lists the skills to learn, in the order of a path.
+	Missing []MissingSkill
+	// Have lists the goal skills the profile already covers, in goal order.
+	Have []skillgraph.Skill
+}
+
+// Gap lists the skills that are missing for the goal of a profile.
+//
+// A goal skill is missing if the profile does not cover it. Each missing
+// skill also brings in the parents it builds on, unless the profile covers
+// them or they are umbrella labels such as DevOps. A profile without a goal
+// has an empty gap.
+func (pl *Planner) Gap(p Profile) Gap {
+	known := pl.known(p)
+
+	var gap Gap
+	missing := make(map[skillgraph.ID]MissingSkill)
+	for _, id := range p.Goal.Skills {
+		skill, ok := pl.graph.Skill(id)
+		if !ok {
+			continue
+		}
+		if known[id] {
+			gap.Have = append(gap.Have, skill)
+			continue
+		}
+		// A goal skill wins over an earlier entry as somebody's parent.
+		missing[id] = MissingSkill{Skill: skill, Reason: ReasonGoal}
+		for _, parent := range pl.graph.Ancestors(id) {
+			if known[parent.ID] || pl.catalog.IsUmbrella(parent.ID) {
+				continue
+			}
+			if _, ok := missing[parent.ID]; !ok {
+				missing[parent.ID] = MissingSkill{Skill: parent, Reason: ReasonParent, For: skill}
+			}
+		}
+	}
+
+	ids := make([]skillgraph.ID, 0, len(missing))
+	for id := range missing {
+		ids = append(ids, id)
+	}
+	for _, sp := range pl.arrange(ids) {
+		m := missing[sp.skill.ID]
+		m.Stage = sp.content.Stage
+		gap.Missing = append(gap.Missing, m)
+	}
+	return gap
+}
