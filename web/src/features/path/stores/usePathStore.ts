@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import { resetOnStartOver } from "@/stores/learnerStores";
+
 import type { ModuleState } from "../utils/moduleState";
 
 type PathState = {
@@ -44,3 +46,5 @@ export const usePathStore = create<PathState>()((set) => ({
         : [...s.declinedIdeaIds, skillId],
     })),
 }));
+
+resetOnStartOver(usePathStore);

@@ -167,5 +167,5 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 
 ## Anything else
 
-- No login. The user id in the URL picks whose data is used (the demo uses `demo`). This is a shortcut for the five-day window: a real service would put sign-in in front of the API.
+- No login. The user id in the URL picks whose data is used (the demo uses `demo`). This is a shortcut for the five-day window: a real service would put sign-in in front of the API. With no login there is no logout either, so the Profile page has **Start over**: it forgets the learner, and the first visit can be done again.
 - No key is stored. The Claude client reads it from the environment or from the sign-in of Anthropic's command-line tool. The coach does not log the question it sends or the text of the answer it gets, because both can repeat what the learner wrote about themselves.

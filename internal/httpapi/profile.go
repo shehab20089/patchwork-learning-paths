@@ -118,6 +118,21 @@ func (a *API) getProfile(w http.ResponseWriter, r *http.Request) error {
 	return writeJSON(w, http.StatusOK, a.toProfile(p))
 }
 
+// startOver answers DELETE /api/users/{user}. It forgets the profile, the
+// path and the progress of the user, so the next visit begins at the setup.
+// The answer is 204: done, and there is nothing to send back.
+func (a *API) startOver(w http.ResponseWriter, r *http.Request) error {
+	user, err := userOf(r)
+	if err != nil {
+		return err
+	}
+	if err := a.service.StartOver(r.Context(), user); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
 // profileOf reads the user id and the profile of a request.
 func (a *API) profileOf(w http.ResponseWriter, r *http.Request) (string, learning.Profile, error) {
 	user, err := userOf(r)

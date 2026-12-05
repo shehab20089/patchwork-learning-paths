@@ -17,6 +17,8 @@ const buttonVariants = cva(
         /** For cream paper. */
         ink: "bg-ink text-cream hover:bg-ink/85",
         "ink-outline": "border-2 border-ink bg-transparent text-ink hover:bg-ink/10",
+        /** For cream paper: an action that cannot be undone. */
+        danger: "bg-brick text-cream hover:bg-brick/85",
         mint: "bg-mint text-forest hover:bg-mint/85",
         coach: "border-2 border-lilac bg-lilac/15 text-cream hover:bg-lilac/25",
         ghost: "bg-transparent hover:bg-cream/10",

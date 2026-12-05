@@ -49,6 +49,7 @@ Packages are grouped by job. Inside a package, files are named by feature (`prof
 - One folder per feature in `src/features/` (`skills`, `profile`, `path`, `gap`, `demo`), each with `api/`, `hooks/`, `components/`, `routes/` and an `index.ts`. Other code imports a feature only through its `index.ts`.
 - A component reads from a hook. A hook calls the API functions in `api/`. A component never calls axios.
 - Server data lives only in the TanStack Query cache. Query keys come only from the key files. Stores hold what is open on screen, never server data.
+- A store that remembers something about the learner signs up with `resetOnStartOver` (`src/stores/learnerStores.ts`), so **Start over** empties it.
 - **No rules in the browser.** The order of the modules, what is ready, what comes next and what a change does to the path come from Go. If a screen needs a new fact, add it to the Go answer.
 - Every text goes through `t()` and lives in `src/localization/en.json`. Colours come from the tokens in `src/index.css`.
 - Before a commit that touches `web/`: `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` must be clean.

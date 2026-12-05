@@ -77,6 +77,8 @@ func (a *API) Handler() http.Handler {
 	route("POST /api/users/{user}/profile/preview", a.previewProfile)
 	route("GET /api/users/{user}/gap", a.getGap)
 	route("POST /api/users/{user}/gap", a.draftGap)
+	// Start over: forget everything that is saved for this user.
+	route("DELETE /api/users/{user}", a.startOver)
 
 	// Learning path.
 	route("GET /api/users/{user}/path", a.getPath)

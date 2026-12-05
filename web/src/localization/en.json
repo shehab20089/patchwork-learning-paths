@@ -105,6 +105,16 @@
       "apply": "Apply and re-piece my quilt",
       "save": "Save my profile",
       "keep": "Keep it as it is"
+    },
+    "startOver": {
+      "title": "Start over",
+      "sub": "Forget your skills, your goal and your quilt, and set up again from the first step.",
+      "open": "Start over",
+      "confirmTitle": "Start over with a new quilt?",
+      "confirmText": "Your skills, your goal, your blocks and every check you ticked will be forgotten. This cannot be undone.",
+      "keep": "Keep my quilt",
+      "confirm": "Yes, start over",
+      "working": "Starting over…"
     }
   },
   "gap": {

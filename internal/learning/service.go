@@ -55,6 +55,15 @@ func (s *Service) SaveProfile(ctx context.Context, user string, p Profile) (Chan
 	return change, err
 }
 
+// StartOver forgets what is saved for a user: the profile, the path and the
+// progress. The user is then like one that was never seen.
+func (s *Service) StartOver(ctx context.Context, user string) error {
+	return s.store.Update(ctx, user, func(l *Learner) error {
+		*l = Learner{}
+		return nil
+	})
+}
+
 // PreviewProfile says what saving the profile would do to the user's path.
 // It saves nothing.
 func (s *Service) PreviewProfile(ctx context.Context, user string, p Profile) (Change, error) {

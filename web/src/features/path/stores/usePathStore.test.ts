@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { resetLearnerStores } from "@/stores/learnerStores";
+
 import { usePathStore } from "./usePathStore";
 
 const initial = usePathStore.getState();
@@ -37,5 +39,19 @@ describe("usePathStore", () => {
     usePathStore.getState().declineIdea(97);
     usePathStore.getState().declineIdea(21);
     expect(usePathStore.getState().declinedIdeaIds).toEqual([97, 21]);
+  });
+
+  it("forgets everything when the learner starts over", () => {
+    usePathStore.getState().toggleFilter("done");
+    usePathStore.getState().markUnlocked([10]);
+    usePathStore.getState().declineIdea(97);
+
+    resetLearnerStores();
+    const { filter, unlockedIds, declinedIdeaIds } = usePathStore.getState();
+    expect({ filter, unlockedIds, declinedIdeaIds }).toEqual({
+      filter: null,
+      unlockedIds: [],
+      declinedIdeaIds: [],
+    });
   });
 });

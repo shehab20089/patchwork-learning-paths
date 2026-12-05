@@ -30,6 +30,11 @@ export const profileApi = {
     return data.change;
   },
 
+  /** Makes Go forget the profile, the path and the progress of the learner. */
+  startOver: async () => {
+    await axiosInstance.delete(USER_URL);
+  },
+
   getGoalTemplates: async () => {
     const { data } = await axiosInstance.get<GoalTemplatesResponse>("/goal-templates");
     return data.goalTemplates;

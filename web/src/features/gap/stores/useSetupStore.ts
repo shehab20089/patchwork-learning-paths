@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+import { resetOnStartOver } from "@/stores/learnerStores";
 import type { Skill } from "@/types/api";
 
 /** Step 1: what the learner brings. Step 2: the list of skills to learn. */
@@ -54,3 +55,5 @@ export const useSetupStore = create<SetupState>()((set) => ({
   closeAddSkill: () => set({ isAddingSkill: false }),
   reset: () => set(initialState),
 }));
+
+resetOnStartOver(useSetupStore);

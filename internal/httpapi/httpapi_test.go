@@ -93,7 +93,8 @@ func (s server) send(method, path, body string) *httptest.ResponseRecorder {
 	}
 	rec := httptest.NewRecorder()
 	s.h.ServeHTTP(rec, httptest.NewRequest(method, path, reader))
-	if got := rec.Header().Get("Content-Type"); !strings.HasPrefix(got, "application/json") {
+	// Every answer is JSON, except 204: that one has no body at all.
+	if got := rec.Header().Get("Content-Type"); rec.Code != http.StatusNoContent && !strings.HasPrefix(got, "application/json") {
 		s.t.Errorf("%s %s: Content-Type = %q, want JSON", method, path, got)
 	}
 	return rec
@@ -593,4 +594,36 @@ func TestAServerErrorKeepsItsDetailsInTheLog(t *testing.T) {
 			t.Errorf("%s %s: the log does not hold the details: %s", call.method, call.path, &logs)
 		}
 	}
+}
+
+// TestStartOver checks that DELETE on a user forgets the profile, the path
+// and the progress: the user then gets the same answers as one that was
+// never seen. The test runs on the real SQLite store.
+func TestStartOver(t *testing.T) {
+	s := newServer(t)
+	const user, nobody = "/api/users/demo", "/api/users/nobody"
+	s.withPath(user)
+	s.do("PUT", fmt.Sprintf("%s/path/modules/%d/checks/1", user, s.id("Golang")), `{"ticked": true}`, http.StatusOK, nil)
+
+	rec := s.send("DELETE", user, "")
+	if rec.Code != http.StatusNoContent || rec.Body.Len() != 0 {
+		t.Fatalf("DELETE = %d %q, want 204 with no body", rec.Code, rec.Body.String())
+	}
+	for _, page := range []string{"/profile", "/path", "/gap"} {
+		got, want := s.send("GET", user+page, ""), s.send("GET", nobody+page, "")
+		if got.Code != want.Code || got.Body.String() != want.Body.String() {
+			t.Errorf("GET %s after starting over = %d %s, want what a new user gets: %d %s",
+				page, got.Code, got.Body.String(), want.Code, want.Body.String())
+		}
+	}
+
+	// Starting over twice, or as a user that was never seen, is fine too.
+	for _, who := range []string{user, "/api/users/never-seen"} {
+		if rec := s.send("DELETE", who, ""); rec.Code != http.StatusNoContent {
+			t.Errorf("DELETE %s = %d %s, want 204", who, rec.Code, rec.Body.String())
+		}
+	}
+
+	// The setup works again after it.
+	s.withPath(user)
 }

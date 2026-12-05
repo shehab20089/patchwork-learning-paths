@@ -82,7 +82,7 @@ There are two pages, **My path** and **Profile**, plus a short setup on the firs
 - **Setup** (skill profile and gap analysis): list the skills you have, pick a goal, and see the missing skills while you choose. Then remove or add skills before the path is made.
 - **My path** (learning path and progress): the path is a quilt with one block per module, in the suggested order. Open a block to see what to learn and its checks. Each ticked check sews one round onto the block. Several modules can be in progress at once. Marking a module done shows what it opens up and what comes next.
 - **Coach** (agent feature): inside a module, "Explain it with what I know". On My path, "Ask the coach" for one more skill. When the AI cannot answer, the same place shows a basic answer made by rules, says why, and offers a retry.
-- **Profile** (the path changes): change your skills or your goal and see what it does to your path before anything is saved: which modules are new, which leave, and that finished ones stay.
+- **Profile** (the path changes): change your skills or your goal and see what it does to your path before anything is saved: which modules are new, which leave, and that finished ones stay. At the bottom, **Start over** forgets your skills, your goal, your path and your progress, after asking once. The setup then begins again.
 
 ## AI coach
 
@@ -127,6 +127,7 @@ Everything is JSON. `{user}` is a short id you pick, for example `demo`: there i
 | `POST /api/users/{user}/profile/preview` | what saving this profile would change; saves nothing |
 | `GET /api/users/{user}/gap` | missing skills for the saved goal |
 | `POST /api/users/{user}/gap` | missing skills for a profile that is not saved yet |
+| `DELETE /api/users/{user}` | start over: forget the profile, the path and the progress of this user |
 | `GET /api/users/{user}/path` | the path: modules, progress, what comes next |
 | `PUT /api/users/{user}/path` | make the path from a list of skills |
 | `POST /api/users/{user}/path/modules` | add a module |

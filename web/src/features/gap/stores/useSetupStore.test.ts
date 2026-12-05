@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { resetLearnerStores } from "@/stores/learnerStores";
+
 import { useSetupStore } from "./useSetupStore";
 
 const initial = useSetupStore.getState();
@@ -56,5 +58,14 @@ describe("useSetupStore", () => {
 
     const { step, removedIds } = useSetupStore.getState();
     expect({ step, removedIds }).toEqual({ step: 1, removedIds: [] });
+  });
+
+  it("goes back to the start when the learner starts over", () => {
+    useSetupStore.getState().goToStep(2);
+    useSetupStore.getState().addSkill(docker);
+
+    resetLearnerStores();
+    const { step, added } = useSetupStore.getState();
+    expect({ step, added }).toEqual({ step: 1, added: [] });
   });
 });

@@ -8,10 +8,14 @@ import { ROUTER_CONSTANTS, type PathLocationState } from "@/constants/routerCons
 import type { Profile } from "../api/types";
 import { ChangePreview } from "../components/ChangePreview";
 import { ProfileEditor } from "../components/ProfileEditor";
+import { StartOver } from "../components/StartOver";
 import { useProfile } from "../hooks/useProfile";
 import { useProfileForm } from "../hooks/useProfileForm";
 
-/** The Profile page: edit the profile and see what it does to the path before applying it. */
+/**
+ * The Profile page: edit the profile and see what it does to the path before
+ * applying it. At the bottom is the way to start over.
+ */
 export default function ProfilePage() {
   const { t } = useTranslation();
   const { profile, isLoading, error, refetch } = useProfile();
@@ -28,6 +32,7 @@ export default function ProfilePage() {
       {isLoading && <PageLoader />}
       {error && <ErrorState error={error} onRetry={() => void refetch()} />}
       {profile && <ProfileWorkbench profile={profile} />}
+      {profile && <StartOver />}
     </main>
   );
 }
