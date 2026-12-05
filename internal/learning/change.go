@@ -10,7 +10,9 @@ import (
 //
 // A skill that is already a module keeps its status and ticks. A gap skill
 // that is left out is remembered as removed by the learner, so a later
-// profile change does not bring it back. Done modules always stay.
+// profile change does not bring it back. Done modules always stay. A module
+// that was set aside and comes back without the goal needing it now counts
+// as added by hand, as in Add.
 func (pl *Planner) SetPath(l *Learner, skills []skillgraph.ID) error {
 	if len(skills) == 0 {
 		return invalidf("a path needs at least one skill")
@@ -34,6 +36,9 @@ func (pl *Planner) SetPath(l *Learner, skills []skillgraph.ID) error {
 		m := &next.Modules[i]
 		switch {
 		case wanted[m.Skill]:
+			if _, needed := fromGap[m.Skill]; m.Aside != AsideNo && !needed {
+				m.Source = SourceAdded
+			}
 			m.Aside = AsideNo
 		case m.Aside == AsideNo && m.Status != StatusDone:
 			m.Aside = AsideByYou
@@ -60,22 +65,34 @@ func (pl *Planner) SetPath(l *Learner, skills []skillgraph.ID) error {
 	return nil
 }
 
-// Add puts a skill into the path, by hand (SourceAdded) or from a coach
-// suggestion (SourceCoach). A module that was set aside comes back with its
-// status and ticks. Adding a skill that is already in the path changes
-// nothing.
-func (pl *Planner) Add(p *Path, id skillgraph.ID, source Source) error {
+// Add puts a skill into the learner's path, by hand (SourceAdded) or from a
+// coach suggestion (SourceCoach). A module that was set aside comes back
+// with its status and ticks. Adding a skill that is already in the path
+// changes nothing.
+//
+// A module that comes back keeps its source while the goal still needs it.
+// If the goal does not need it, the module now belongs to who brought it
+// back. That keeps it in the path: the next profile change would set a goal
+// module that no goal needs aside again.
+func (pl *Planner) Add(l *Learner, id skillgraph.ID, source Source) error {
 	if _, ok := pl.graph.Skill(id); !ok {
 		return invalidf("skill %d is not in the skill graph", id)
 	}
 	if source != SourceAdded && source != SourceCoach {
 		return invalidf("a skill can be added by hand or by the coach, not by %q", source)
 	}
-	if m := p.find(id); m != nil {
-		m.Aside = AsideNo
+	m := l.Path.find(id)
+	if m == nil {
+		l.Path.Modules = append(l.Path.Modules, Module{Skill: id, Status: StatusNotStarted, Source: source})
 		return nil
 	}
-	p.Modules = append(p.Modules, Module{Skill: id, Status: StatusNotStarted, Source: source})
+	if m.Aside == AsideNo {
+		return nil
+	}
+	m.Aside = AsideNo
+	if !pl.Gap(l.Profile).needs(id) {
+		m.Source = source
+	}
 	return nil
 }
 

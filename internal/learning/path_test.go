@@ -175,3 +175,34 @@ func TestModuleDetail(t *testing.T) {
 		}
 	}
 }
+
+// TestOneAlternativeIsEnough is a path with two languages. REST API is better
+// learned after a language, and one is enough: it waits for one of them, and
+// it is ready when either is done.
+func TestOneAlternativeIsEnough(t *testing.T) {
+	f := newFixture(t)
+	l := &learning.Learner{Profile: f.frontEnd("go-backend-developer")}
+	if err := f.pl.SetPath(l, f.ids("Golang", "Python", "REST API")); err != nil {
+		t.Fatalf("SetPath: %v", err)
+	}
+	waits := func() []string { return skillNames(f.module(l.Path, "REST API").WaitsFor) }
+
+	wantNames(t, "path order", moduleNames(f.pl.View(l.Path).Modules), "Golang", "Python", "REST API")
+	wantNames(t, "REST API waits for", waits(), "Golang")
+
+	// It waits for the language the learner works on.
+	if err := f.pl.Start(&l.Path, f.id("Python")); err != nil {
+		t.Fatalf("Start(Python): %v", err)
+	}
+	wantNames(t, "REST API waits for, with Python started", waits(), "Python")
+
+	f.tickAll(&l.Path, "Python")
+	out, err := f.pl.Done(&l.Path, f.id("Python"))
+	if err != nil {
+		t.Fatalf("Done(Python): %v", err)
+	}
+	wantNames(t, "opened up by Python", moduleNames(out.Unlocked), "REST API")
+	if got := f.module(l.Path, "REST API"); !got.Ready {
+		t.Errorf("REST API waits for %v after Python is done, want it ready", skillNames(got.WaitsFor))
+	}
+}

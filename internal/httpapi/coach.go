@@ -2,10 +2,8 @@ package httpapi
 
 import (
 	"net/http"
-	"slices"
 
 	"github.com/shehab20089/patchwork-learning-paths/internal/coach"
-	"github.com/shehab20089/patchwork-learning-paths/internal/learning"
 	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
 )
 
@@ -162,13 +160,11 @@ func (a *API) suggest(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	ideas, err := a.service.Ideas(r.Context(), user)
+	// The rules leave the declined skills out, so the coach never gets them.
+	ideas, err := a.service.Ideas(r.Context(), user, req.Exclude)
 	if err != nil {
 		return err
 	}
-	ideas = slices.DeleteFunc(ideas, func(idea learning.Idea) bool {
-		return slices.Contains(req.Exclude, idea.Skill.ID)
-	})
 
 	s := a.coach.Suggest(r.Context(), profile, path, ideas)
 	out := suggestionJSON{Source: s.Source, Problem: toProblem(s.Problem)}

@@ -21,8 +21,9 @@ const maxBodyBytes = 1 << 20 // 1 MB
 // Errors of the API itself. The rules have their own errors in package
 // learning.
 var (
-	errBadRequest = errors.New("bad request")
-	errNoRoute    = errors.New("no such route")
+	errBadRequest  = errors.New("bad request")
+	errNoRoute     = errors.New("no such route")
+	errCrossOrigin = errors.New("this request comes from a page of another site, and only the pages of this server may change something")
 )
 
 func badRequestf(format string, args ...any) error {
@@ -67,6 +68,8 @@ func (a *API) writeError(w http.ResponseWriter, r *http.Request, err error) {
 		status, code = http.StatusBadRequest, "bad_request"
 	case errors.Is(err, learning.ErrInvalid):
 		status, code = http.StatusBadRequest, "invalid"
+	case errors.Is(err, errCrossOrigin):
+		status, code = http.StatusForbidden, "cross_origin"
 	case errors.Is(err, errNoRoute), errors.Is(err, learning.ErrNotFound):
 		status, code = http.StatusNotFound, "not_found"
 	case errors.Is(err, learning.ErrChecksOpen):
@@ -106,20 +109,27 @@ func writeJSON(w http.ResponseWriter, status int, v any) error {
 // decode reads the JSON body of a request into a T. It refuses fields it
 // does not know, so a typo in a field name is an error and not silence.
 func decode[T any](w http.ResponseWriter, r *http.Request) (T, error) {
-	var v T
+	var none T
+	// A pointer tells the body "null" from a body with empty fields: null
+	// leaves the pointer nil. Without it, null would be read as a T with
+	// nothing filled in, and a call such as "save this profile" would go on.
+	var v *T
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&v); err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			return v, badRequestf("the body is larger than %d bytes", tooLarge.Limit)
+			return none, badRequestf("the body is larger than %d bytes", tooLarge.Limit)
 		}
-		return v, badRequestf("the body is not the JSON this call expects: %v", err)
+		return none, badRequestf("the body is not the JSON this call expects: %v", err)
+	}
+	if v == nil {
+		return none, badRequestf("the body is null, not the JSON this call expects")
 	}
 	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
-		return v, badRequestf("the body holds more than one JSON value")
+		return none, badRequestf("the body holds more than one JSON value")
 	}
-	return v, nil
+	return *v, nil
 }
 
 // userPattern is what a user id may look like. The id is part of the URL

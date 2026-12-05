@@ -48,9 +48,12 @@ func (i Idea) Why() string {
 // A skill is an idea if the catalog says it is better learned after a module
 // of the path, or if it is in the same group as one (Terraform and
 // Kubernetes are both DevOps). Skills the learner has, skills that are in
-// the path and skills the learner removed by hand are never ideas. Ideas
-// tied to a module the learner has worked on come first.
-func (pl *Planner) Ideas(l Learner) []Idea {
+// the path and skills the learner removed by hand are never ideas. Neither
+// are the declined ones: ideas the learner already said no to. They are left
+// out before the list is cut to its limit, so saying no to every idea that
+// is shown still brings the next ones. Ideas tied to a module the learner
+// has worked on come first.
+func (pl *Planner) Ideas(l Learner, declined []skillgraph.ID) []Idea {
 	view := pl.View(l.Path)
 	if len(view.Modules) == 0 {
 		return nil
@@ -98,8 +101,11 @@ func (pl *Planner) Ideas(l Learner) []Idea {
 		if _, ok := inPath[id]; ok || known[id] || refused[id] || pl.catalog.IsUmbrella(id) {
 			continue
 		}
+		if slices.Contains(declined, id) {
+			continue
+		}
 		content, _ := pl.catalog.Module(id)
-		if near, ok := nearest(content.After); ok {
+		if near, ok := nearest(content.Before()); ok {
 			ideas = append(ideas, Idea{Skill: skill, Stage: content.Stage, Link: LinkBuildsOn, Near: near})
 			continue
 		}

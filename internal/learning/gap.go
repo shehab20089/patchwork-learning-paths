@@ -45,6 +45,11 @@ type Gap struct {
 	Hours int
 }
 
+// needs reports whether the skill is one of the missing skills.
+func (g Gap) needs(id skillgraph.ID) bool {
+	return slices.ContainsFunc(g.Missing, func(m MissingSkill) bool { return m.Skill.ID == id })
+}
+
 // HoursWithout is the estimate for the missing skills that are not in skip.
 // It is what the gap takes after the learner left some skills out.
 func (g Gap) HoursWithout(skip []skillgraph.ID) int {

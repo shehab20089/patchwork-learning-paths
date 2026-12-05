@@ -87,12 +87,23 @@ func newServerWith(t *testing.T, s setup) server {
 // for a request without a body.
 func (s server) send(method, path, body string) *httptest.ResponseRecorder {
 	s.t.Helper()
+	return s.sendWith(method, path, body, "", "")
+}
+
+// sendWith is send with one more header, unless header is "". A browser adds
+// headers that say where a request comes from, and a program does not.
+func (s server) sendWith(method, path, body, header, value string) *httptest.ResponseRecorder {
+	s.t.Helper()
 	var reader io.Reader
 	if body != "" {
 		reader = strings.NewReader(body)
 	}
+	req := httptest.NewRequest(method, path, reader)
+	if header != "" {
+		req.Header.Set(header, value)
+	}
 	rec := httptest.NewRecorder()
-	s.h.ServeHTTP(rec, httptest.NewRequest(method, path, reader))
+	s.h.ServeHTTP(rec, req)
 	// Every answer is JSON, except 204: that one has no body at all.
 	if got := rec.Header().Get("Content-Type"); rec.Code != http.StatusNoContent && !strings.HasPrefix(got, "application/json") {
 		s.t.Errorf("%s %s: Content-Type = %q, want JSON", method, path, got)
@@ -531,6 +542,9 @@ func TestErrors(t *testing.T) {
 		{"body is missing", "PUT", user + "/profile", "", 400, "bad_request"},
 		{"body has a field the API does not know", "PUT", user + "/profile", `{"expereince": "typo"}`, 400, "bad_request"},
 		{"body has two JSON values", "PUT", user + "/path", `{"skillIds": [1]} {"skillIds": [2]}`, 400, "bad_request"},
+		{"body is null", "PUT", user + "/profile", `null`, 400, "bad_request"},
+		{"tick with a null body", "PUT", golang + "/checks/1", `null`, 400, "bad_request"},
+		{"body with a stray brace after it", "PUT", user + "/path", `{"skillIds": [1]}}`, 400, "bad_request"},
 		{"body is too large", "PUT", user + "/profile", `{"experience": "` + strings.Repeat("x", 2<<20) + `"}`, 400, "bad_request"},
 		{"skill id is not a number", "GET", user + "/path/modules/golang", "", 400, "bad_request"},
 		{"check number is not a number", "PUT", golang + "/checks/one", `{"ticked": true}`, 400, "bad_request"},
@@ -575,6 +589,67 @@ func TestErrors(t *testing.T) {
 	s.do("GET", user+"/path", "", http.StatusOK, &pv)
 	if want := (progress{ModulesTotal: 1, ChecksTotal: pv.Progress.ChecksTotal}); pv.Progress != want {
 		t.Errorf("progress after the failed calls = %+v, want %+v", pv.Progress, want)
+	}
+}
+
+// TestCallsFromAnotherSiteAreRefused is the guard for a server without a
+// login: a page of another site could make the learner's browser send a call
+// that changes or deletes what is saved. A browser says where a request comes
+// from, and the server refuses the changing ones from elsewhere.
+func TestCallsFromAnotherSiteAreRefused(t *testing.T) {
+	s := newServer(t)
+	const user = "/api/users/demo"
+	profileBody := s.profileBody("go-backend-developer")
+	s.do("PUT", user+"/profile", profileBody, http.StatusOK, nil)
+	pathBody := fmt.Sprintf(`{"skillIds": [%d]}`, s.id("Golang"))
+
+	tests := []struct {
+		name   string
+		method string
+		path   string
+		body   string
+		header string // what the browser adds
+		value  string
+		status int
+	}{
+		{"a page of another site", "PUT", user + "/path", pathBody, "Sec-Fetch-Site", "cross-site", 403},
+		{"a page of another site, in a browser that only names the origin", "PUT", user + "/path", pathBody, "Origin", "https://other.example", 403},
+		{"another site starts the learner over", "DELETE", user, "", "Sec-Fetch-Site", "cross-site", 403},
+		// Reading changes nothing, and a browser does not show the answer to
+		// a page of another site.
+		{"another site reads", "GET", user + "/profile", "", "Sec-Fetch-Site", "cross-site", 200},
+		{"a page of this server", "PUT", user + "/profile", profileBody, "Sec-Fetch-Site", "same-origin", 200},
+		{"a page of this server, named by its origin", "PUT", user + "/profile", profileBody, "Origin", "http://example.com", 200},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := server{t: t, h: s.h, g: s.g}.sendWith(tt.method, tt.path, tt.body, tt.header, tt.value)
+			if rec.Code != tt.status {
+				t.Fatalf("%s %s = %d, want %d\nbody: %s", tt.method, tt.path, rec.Code, tt.status, rec.Body)
+			}
+			if tt.status != http.StatusForbidden {
+				return
+			}
+			var got apiError
+			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+				t.Fatalf("the answer is not a JSON error: %v\nbody: %s", err, rec.Body)
+			}
+			if got.Error.Code != "cross_origin" || got.Error.Message == "" {
+				t.Errorf("error = %+v, want the code cross_origin and a message", got.Error)
+			}
+		})
+	}
+
+	// The refused calls changed nothing: the profile is there, and no path.
+	var p profile
+	s.do("GET", user+"/profile", "", http.StatusOK, &p)
+	if p.Goal == nil {
+		t.Error("the profile has no goal after a refused DELETE, want it untouched")
+	}
+	var pv path
+	s.do("GET", user+"/path", "", http.StatusOK, &pv)
+	if pv.Progress.ModulesTotal != 0 {
+		t.Errorf("the path has %d modules after a refused PUT, want none", pv.Progress.ModulesTotal)
 	}
 }
 

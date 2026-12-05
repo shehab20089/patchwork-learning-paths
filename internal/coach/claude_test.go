@@ -21,8 +21,9 @@ import (
 // tests need no key and no network. It answers every call with the given
 // status and body, and keeps the last request.
 type fakeClaudeAPI struct {
-	status int
-	body   string
+	status    int
+	body      string
+	requestID string // sent as the "request-id" header, unless it is empty
 
 	calls   int
 	path    string
@@ -62,6 +63,9 @@ func (f *fakeClaudeAPI) claude(t *testing.T) *coach.Claude {
 			t.Errorf("the request body is not JSON: %v", err)
 		}
 		w.Header().Set("Content-Type", "application/json")
+		if f.requestID != "" {
+			w.Header().Set("request-id", f.requestID)
+		}
 		w.WriteHeader(f.status)
 		io.WriteString(w, f.body)
 	}))
@@ -178,6 +182,48 @@ func TestClaudeAskWithoutCredentials(t *testing.T) {
 	}
 	if calls != 0 {
 		t.Errorf("the API was called %d times, want 0: without credentials no request is sent", calls)
+	}
+	// The SDK's own error lists the places it looked in for credentials, with
+	// their file paths. This error goes to the log, so the list stays out.
+	if want := "claude: no working key for the AI model: the SDK found no credentials"; err.Error() != want {
+		t.Errorf("error = %q, want %q", err, want)
+	}
+}
+
+// TestClaudeErrorsLeaveOutWhatTheServiceWrote is an error answer of the
+// service. Its message can name an account or repeat a part of the request,
+// and the error of the call goes to the log. So the error holds the status,
+// the kind of error and the id of the request, and not the message.
+func TestClaudeErrorsLeaveOutWhatTheServiceWrote(t *testing.T) {
+	const told = "Your credit balance is too low. Ask billing@example.com for the workspace Web Shop."
+	body := fmt.Sprintf(`{"type": "error", "error": {"type": "invalid_request_error", "message": %q}}`, told)
+	question := coach.Question{Prompt: "p", Schema: map[string]any{"type": "object"}}
+
+	tests := []struct {
+		name string
+		call func(*coach.Claude) error
+	}{
+		{"Ask", func(c *coach.Claude) error {
+			_, err := c.Ask(context.Background(), question)
+			return err
+		}},
+		{"Search", func(c *coach.Claude) error {
+			_, err := c.Search(context.Background(), question)
+			return err
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			api := &fakeClaudeAPI{status: http.StatusBadRequest, body: body, requestID: "req_test123"}
+			err := tt.call(api.claude(t))
+			if err == nil {
+				t.Fatal("no error, want one")
+			}
+			const want = `claude: the service answered with status 400, type "invalid_request_error", request "req_test123"`
+			if err.Error() != want {
+				t.Errorf("error = %q\nwant    %q", err, want)
+			}
+		})
 	}
 }
 

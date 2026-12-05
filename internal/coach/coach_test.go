@@ -308,7 +308,7 @@ func TestExplainByRules(t *testing.T) {
 
 func TestSuggest(t *testing.T) {
 	f := newFixture(t)
-	ideas := f.pl.Ideas(f.learner)
+	ideas := f.pl.Ideas(f.learner, nil)
 	if len(ideas) < 2 {
 		t.Fatalf("the fixture has %d ideas, the test needs 2", len(ideas))
 	}
@@ -443,5 +443,34 @@ func TestProblemCanRetry(t *testing.T) {
 		if got := tt.problem.CanRetry(); got != tt.want {
 			t.Errorf("problem %q: CanRetry = %t, want %t", tt.problem, got, tt.want)
 		}
+	}
+}
+
+// TestExplainRefusesTextAfterTheAnswer is a model that writes more after its
+// JSON answer. The answer is not used, and the model is told why.
+func TestExplainRefusesTextAfterTheAnswer(t *testing.T) {
+	tests := []struct {
+		name  string
+		extra string
+	}{
+		{"a stray brace", "}"},
+		{"a stray bracket", " ]"},
+		{"a second answer", ` {"summary": "again"}`},
+		{"a sentence", " Hope this helps!"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newFixture(t)
+			model := &fakeModel{answers: []string{goodExplanation + tt.extra, goodExplanation}}
+
+			got := f.coach(model, time.Second).Explain(context.Background(), f.learner.Profile, f.module("Golang"))
+
+			if got.Source != coach.SourceAI || len(model.asked) != 2 {
+				t.Fatalf("source = %q after %d calls, want the model's answer after 2", got.Source, len(model.asked))
+			}
+			if want := "the answer has text after its JSON value"; !strings.Contains(model.asked[1].Prompt, want) {
+				t.Errorf("the second question = %q, want it to say %q", model.asked[1].Prompt, want)
+			}
+		})
 	}
 }

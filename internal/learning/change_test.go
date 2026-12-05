@@ -2,9 +2,11 @@ package learning_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/shehab20089/patchwork-learning-paths/internal/learning"
+	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
 )
 
 func TestRemoveAndAddKeepTicks(t *testing.T) {
@@ -30,7 +32,7 @@ func TestRemoveAndAddKeepTicks(t *testing.T) {
 		t.Errorf("second Remove(SQL) = %v, want an error that wraps ErrNotFound", err)
 	}
 
-	if err := f.pl.Add(&l.Path, sql, learning.SourceAdded); err != nil {
+	if err := f.pl.Add(l, sql, learning.SourceAdded); err != nil {
 		t.Fatalf("Add(SQL): %v", err)
 	}
 	got := f.module(l.Path, "SQL")
@@ -44,7 +46,7 @@ func TestAdd(t *testing.T) {
 	f := newFixture(t)
 	l := f.goBackendLearner()
 
-	if err := f.pl.Add(&l.Path, f.id("Terraform"), learning.SourceCoach); err != nil {
+	if err := f.pl.Add(l, f.id("Terraform"), learning.SourceCoach); err != nil {
 		t.Fatalf("Add(Terraform): %v", err)
 	}
 	if got := f.module(l.Path, "Terraform"); got.Source != learning.SourceCoach || got.Status != learning.StatusNotStarted {
@@ -52,7 +54,7 @@ func TestAdd(t *testing.T) {
 	}
 
 	// Adding a module that is already there changes nothing.
-	if err := f.pl.Add(&l.Path, f.id("Golang"), learning.SourceAdded); err != nil {
+	if err := f.pl.Add(l, f.id("Golang"), learning.SourceAdded); err != nil {
 		t.Fatalf("Add(Golang): %v", err)
 	}
 	if got := f.pl.View(l.Path).Progress.ModulesTotal; got != 11 {
@@ -62,10 +64,10 @@ func TestAdd(t *testing.T) {
 		t.Errorf("Golang has source %q after a second Add, want it to stay %q", got, learning.SourceGoal)
 	}
 
-	if err := f.pl.Add(&l.Path, 99999, learning.SourceAdded); !errors.Is(err, learning.ErrInvalid) {
+	if err := f.pl.Add(l, 99999, learning.SourceAdded); !errors.Is(err, learning.ErrInvalid) {
 		t.Errorf("Add(unknown skill) = %v, want an error that wraps ErrInvalid", err)
 	}
-	if err := f.pl.Add(&l.Path, f.id("Flutter"), learning.SourceGoal); !errors.Is(err, learning.ErrInvalid) {
+	if err := f.pl.Add(l, f.id("Flutter"), learning.SourceGoal); !errors.Is(err, learning.ErrInvalid) {
 		t.Errorf("Add(source goal) = %v, want an error that wraps ErrInvalid", err)
 	}
 }
@@ -146,10 +148,72 @@ func TestChangeProfileKeepsWhatTheLearnerRemoved(t *testing.T) {
 	}
 
 	// The learner can still bring it back by hand.
-	if err := f.pl.Add(&l.Path, f.id("Microservices"), learning.SourceAdded); err != nil {
+	if err := f.pl.Add(l, f.id("Microservices"), learning.SourceAdded); err != nil {
 		t.Fatalf("Add(Microservices): %v", err)
 	}
 	if got := f.module(l.Path, "Microservices").Source; got != learning.SourceGoal {
 		t.Errorf("Microservices has source %q, want %q", got, learning.SourceGoal)
+	}
+}
+
+// TestAModuleTheLearnerBringsBackStays is a module that a new goal set aside
+// and that the learner then wants anyway. The next profile change must leave
+// it in the path.
+func TestAModuleTheLearnerBringsBackStays(t *testing.T) {
+	tests := []struct {
+		name  string
+		bring func(f fixture, l *learning.Learner) error
+		want  learning.Source
+	}{
+		{"added by hand", func(f fixture, l *learning.Learner) error {
+			return f.pl.Add(l, f.id("SQL"), learning.SourceAdded)
+		}, learning.SourceAdded},
+		{"taken from the coach", func(f fixture, l *learning.Learner) error {
+			return f.pl.Add(l, f.id("SQL"), learning.SourceCoach)
+		}, learning.SourceCoach},
+		{"picked again in the setup", func(f fixture, l *learning.Learner) error {
+			skills := []skillgraph.ID{f.id("SQL")}
+			for _, mv := range f.pl.View(l.Path).Modules {
+				skills = append(skills, mv.Skill.ID)
+			}
+			return f.pl.SetPath(l, skills)
+		}, learning.SourceAdded},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newFixture(t)
+			l := f.goBackendLearner()
+			if err := f.pl.SetCheck(&l.Path, f.id("SQL"), 1, true); err != nil {
+				t.Fatalf("SetCheck: %v", err)
+			}
+
+			// The serverless goal does not need SQL.
+			serverless := f.frontEnd("serverless-backend")
+			change, err := f.pl.ChangeProfile(l, serverless)
+			if err != nil {
+				t.Fatalf("ChangeProfile: %v", err)
+			}
+			if !slices.Contains(moduleNames(change.Removed), "SQL") {
+				t.Fatalf("the new goal removed %v, want SQL among them", moduleNames(change.Removed))
+			}
+
+			if err := tt.bring(f, l); err != nil {
+				t.Fatalf("bring SQL back: %v", err)
+			}
+			if got := f.module(l.Path, "SQL"); got.Source != tt.want || got.ChecksDone != 1 {
+				t.Errorf("SQL after it came back = source %q, %d ticks; want %q and 1", got.Source, got.ChecksDone, tt.want)
+			}
+
+			// Saving the same profile again changes nothing.
+			change, err = f.pl.ChangeProfile(l, serverless)
+			if err != nil {
+				t.Fatalf("ChangeProfile again: %v", err)
+			}
+			wantNames(t, "removed by the second save", moduleNames(change.Removed))
+			wantNames(t, "added by the second save", moduleNames(change.Added))
+			if !slices.Contains(moduleNames(change.Kept), "SQL") {
+				t.Errorf("kept = %v, want SQL among them", moduleNames(change.Kept))
+			}
+		})
 	}
 }

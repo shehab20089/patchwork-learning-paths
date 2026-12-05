@@ -109,19 +109,20 @@ func (s *Service) Path(ctx context.Context, user string) (PathView, error) {
 }
 
 // Ideas lists skills that could be added to the user's path, best first.
-func (s *Service) Ideas(ctx context.Context, user string) ([]Idea, error) {
+// declined are skills the learner already said no to: they are left out.
+func (s *Service) Ideas(ctx context.Context, user string, declined []skillgraph.ID) ([]Idea, error) {
 	l, err := s.store.Learner(ctx, user)
 	if err != nil {
 		return nil, err
 	}
-	return s.planner.Ideas(l), nil
+	return s.planner.Ideas(l, declined), nil
 }
 
 // AddModule puts a skill into the user's path. The source says who asked
 // for it: the learner (SourceAdded) or the coach (SourceCoach).
 func (s *Service) AddModule(ctx context.Context, user string, id skillgraph.ID, source Source) (PathView, error) {
 	return s.changePath(ctx, user, func(l *Learner) error {
-		return s.planner.Add(&l.Path, id, source)
+		return s.planner.Add(l, id, source)
 	})
 }
 

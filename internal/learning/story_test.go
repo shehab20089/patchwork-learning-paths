@@ -99,7 +99,7 @@ func TestDemoStory(t *testing.T) {
 	wantNames(t, "AWS Lambda waits for", skillNames(f.module(l.Path, "AWS Lambda").WaitsFor), "REST API", "AWS")
 
 	// 6. The learner accepts a suggestion of the coach.
-	if err := pl.Add(&l.Path, f.id("Terraform"), learning.SourceCoach); err != nil {
+	if err := pl.Add(l, f.id("Terraform"), learning.SourceCoach); err != nil {
 		t.Fatalf("add Terraform: %v", err)
 	}
 	wantNames(t, "Terraform waits for", skillNames(f.module(l.Path, "Terraform").WaitsFor), "AWS")

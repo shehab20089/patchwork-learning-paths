@@ -69,15 +69,24 @@ type Module struct {
 	// After lists the skills this one is better learned after. It always
 	// includes the parent skill, unless the parent is an umbrella. It is
 	// advice: a learner may start any module.
-	After  []skillgraph.ID
-	Learn  []string
-	Checks []string
+	After []skillgraph.ID
+	// AfterOneOf lists skills of which one is enough to learn first: REST API
+	// comes after Go or Python, not after both. No skill is in both lists.
+	AfterOneOf []skillgraph.ID
+	Learn      []string
+	Checks     []string
 	// Hours is a rough estimate of the focused hours the module takes, for a
 	// developer who already writes software in another stack.
 	Hours int
 	// General is true when the module was made from the skill's name
 	// because the catalog has no entry for it.
 	General bool
+}
+
+// Before returns every skill the module can come after: the ones in After
+// and the alternatives in AfterOneOf.
+func (m Module) Before() []skillgraph.ID {
+	return slices.Concat(m.After, m.AfterOneOf)
 }
 
 // Catalog is the loaded content. It never changes after loading, so it is
@@ -115,12 +124,14 @@ type (
 		Skills  []string `json:"skills"`
 	}
 	fileModule struct {
-		Skill  string   `json:"skill"`
-		Stage  int      `json:"stage"`
-		Hours  int      `json:"hours"`
-		After  []string `json:"after"`
-		Learn  []string `json:"learn"`
-		Checks []string `json:"checks"`
+		Skill string   `json:"skill"`
+		Stage int      `json:"stage"`
+		Hours int      `json:"hours"`
+		After []string `json:"after"`
+		// AfterOneOf lists alternatives: one of them is enough.
+		AfterOneOf []string `json:"afterOneOf"`
+		Learn      []string `json:"learn"`
+		Checks     []string `json:"checks"`
 	}
 )
 
@@ -243,15 +254,32 @@ func (c *Catalog) addModules(modules []fileModule) error {
 		if parent, ok := c.linkedParent(skill); ok && !slices.Contains(after, parent) {
 			after = append(after, parent)
 		}
+		oneOf, err := c.resolve(m.AfterOneOf)
+		if err != nil {
+			return fmt.Errorf("module %q: afterOneOf: %w", m.Skill, err)
+		}
+		if len(oneOf) == 1 {
+			return fmt.Errorf("module %q: afterOneOf has one skill: put it in after, or list an alternative", m.Skill)
+		}
+		for _, id := range oneOf {
+			if id == skill.ID {
+				return fmt.Errorf("module %q comes after itself", m.Skill)
+			}
+			if slices.Contains(after, id) {
+				return fmt.Errorf("module %q lists %q in after and in afterOneOf", m.Skill, c.name(id))
+			}
+		}
 		c.modules[skill.ID] = Module{
-			Skill: skill.ID, Stage: m.Stage, After: after, Learn: m.Learn, Checks: m.Checks, Hours: m.Hours,
+			Skill: skill.ID, Stage: m.Stage, After: after, AfterOneOf: oneOf,
+			Learn: m.Learn, Checks: m.Checks, Hours: m.Hours,
 		}
 	}
 	return nil
 }
 
-// checkOrder walks the "after" links of every skill in the graph. It fails
-// if they form a loop, or if a module comes after one from a later stage.
+// checkOrder walks the "after" links of every skill in the graph, the
+// alternatives included. It fails if they form a loop, or if a module comes
+// after one from a later stage.
 func (c *Catalog) checkOrder() error {
 	const (
 		unseen = iota
@@ -270,7 +298,7 @@ func (c *Catalog) checkOrder() error {
 		}
 		state[id] = open
 		m, _ := c.Module(id)
-		for _, before := range m.After {
+		for _, before := range m.Before() {
 			if earlier, _ := c.Module(before); earlier.Stage > m.Stage {
 				return fmt.Errorf("%q (stage %d) comes after %q, which is in the later stage %d",
 					c.name(id), m.Stage, c.name(before), earlier.Stage)

@@ -199,9 +199,10 @@ func (c *Coach) searchPages(ctx context.Context, p learning.Profile, m learning.
 }
 
 // searchFacts writes what the model may know for its searches. A search goes
-// to a search engine, so this holds less than learnerFacts: only names of
-// skills from the skill graph, and nothing the learner wrote themselves. The
-// title of the goal stays out too, because a learner can type their own.
+// to a search engine, so this holds less than learnerFacts: names of skills
+// from the skill graph and the topics of the module, which come from the
+// catalog. Nothing the learner wrote themselves is in it. The title of the
+// goal stays out too, because a learner can type their own.
 func (c *Coach) searchFacts(p learning.Profile, m learning.ModuleDetail) string {
 	has := make([]skillgraph.ID, 0, len(p.Skills))
 	for _, known := range p.Skills {

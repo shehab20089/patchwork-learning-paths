@@ -105,7 +105,25 @@ func (a *API) Handler() http.Handler {
 		return notFoundf("there is no %s %s", r.Method, r.URL.Path)
 	})
 
-	return a.logRequests(mux)
+	return a.logRequests(ownPagesOnly(a, mux))
+}
+
+// ownPagesOnly refuses a request that changes something when a browser sends
+// it for a page of another site.
+//
+// The API has no login. Without this check, any web page that is open in the
+// learner's browser could change their path, or make the coach call the AI
+// model, with a hidden form or script. A browser says where a request comes
+// from (the Sec-Fetch-Site and Origin headers), and the standard library
+// checks that. GET requests pass: they change nothing, and a browser does not
+// show the answer to another site. A program that is not a browser, such as
+// curl, sends neither header and passes too.
+func ownPagesOnly(a *API, next http.Handler) http.Handler {
+	protection := http.NewCrossOriginProtection()
+	protection.SetDenyHandler(a.handle(func(http.ResponseWriter, *http.Request) error {
+		return errCrossOrigin
+	}))
+	return protection.Handler(next)
 }
 
 // healthView is the answer of GET /api/health.

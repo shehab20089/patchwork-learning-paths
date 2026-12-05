@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/shehab20089/patchwork-learning-paths/internal/learning"
+	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
 )
 
 func ideaNames(ideas []learning.Idea) []string {
@@ -18,7 +19,7 @@ func ideaNames(ideas []learning.Idea) []string {
 func TestIdeasNeedAPath(t *testing.T) {
 	f := newFixture(t)
 	l := learning.Learner{Profile: f.frontEnd("go-backend-developer")}
-	if ideas := f.pl.Ideas(l); len(ideas) != 0 {
+	if ideas := f.pl.Ideas(l, nil); len(ideas) != 0 {
 		t.Errorf("ideas without a path = %v, want none", ideaNames(ideas))
 	}
 }
@@ -26,7 +27,7 @@ func TestIdeasNeedAPath(t *testing.T) {
 func TestIdeas(t *testing.T) {
 	f := newFixture(t)
 	l := f.goBackendLearner()
-	ideas := f.pl.Ideas(*l)
+	ideas := f.pl.Ideas(*l, nil)
 
 	if len(ideas) == 0 || len(ideas) > 12 {
 		t.Fatalf("%d ideas, want between 1 and 12: %v", len(ideas), ideaNames(ideas))
@@ -79,7 +80,7 @@ func TestIdeasFromAGroup(t *testing.T) {
 	}
 
 	var grafana learning.Idea
-	for _, idea := range f.pl.Ideas(*l) {
+	for _, idea := range f.pl.Ideas(*l, nil) {
 		if idea.Skill.Name == "Grafana" {
 			grafana = idea
 		}
@@ -99,7 +100,7 @@ func TestIdeasPreferModulesTheLearnerWorkedOn(t *testing.T) {
 		t.Fatalf("Start(SQL): %v", err)
 	}
 
-	ideas := f.pl.Ideas(*l)
+	ideas := f.pl.Ideas(*l, nil)
 	if len(ideas) == 0 || ideas[0].Near.Name != "SQL" {
 		t.Errorf("first idea = %+v, want one that builds on SQL, the only module in progress", ideas[:min(1, len(ideas))])
 	}
@@ -108,13 +109,39 @@ func TestIdeasPreferModulesTheLearnerWorkedOn(t *testing.T) {
 func TestIdeasLeaveOutWhatIsAdded(t *testing.T) {
 	f := newFixture(t)
 	l := f.goBackendLearner()
-	if !slices.Contains(ideaNames(f.pl.Ideas(*l)), "MySQL") {
+	if !slices.Contains(ideaNames(f.pl.Ideas(*l, nil)), "MySQL") {
 		t.Fatal("MySQL is not an idea before it is added")
 	}
-	if err := f.pl.Add(&l.Path, f.id("MySQL"), learning.SourceCoach); err != nil {
+	if err := f.pl.Add(l, f.id("MySQL"), learning.SourceCoach); err != nil {
 		t.Fatalf("Add(MySQL): %v", err)
 	}
-	if slices.Contains(ideaNames(f.pl.Ideas(*l)), "MySQL") {
+	if slices.Contains(ideaNames(f.pl.Ideas(*l, nil)), "MySQL") {
 		t.Error("MySQL is still an idea after it was added to the path")
+	}
+}
+
+// TestIdeasLeaveOutWhatWasDeclined checks that saying no to every idea that
+// is shown brings the ideas behind them, and not an empty list.
+func TestIdeasLeaveOutWhatWasDeclined(t *testing.T) {
+	f := newFixture(t)
+	l := f.goBackendLearner()
+
+	first := f.pl.Ideas(*l, nil)
+	if len(first) != 12 {
+		t.Fatalf("%d ideas, want the limit of 12 for this test", len(first))
+	}
+	declined := make([]skillgraph.ID, 0, len(first))
+	for _, idea := range first {
+		declined = append(declined, idea.Skill.ID)
+	}
+
+	next := f.pl.Ideas(*l, declined)
+	if len(next) == 0 {
+		t.Fatal("no ideas after saying no to the first 12, want the ones behind them")
+	}
+	for _, idea := range next {
+		if slices.Contains(declined, idea.Skill.ID) {
+			t.Errorf("%s was declined and is an idea again", idea.Skill.Name)
+		}
 	}
 }

@@ -33,9 +33,11 @@ var _ learning.Store = (*Store)(nil)
 // Open opens the database file at path and makes sure its tables exist. The
 // file is created if it is missing. The caller must Close the store.
 func Open(ctx context.Context, path string) (*Store, error) {
-	// Every transaction takes SQLite's write lock as it begins, and waits up
-	// to five seconds for it. That makes "load, change, save" in Update one
-	// step: two updates never start from the same old copy of a learner.
+	// A transaction that writes takes SQLite's write lock as it begins, and
+	// waits up to five seconds for it. That makes "load, change, save" in
+	// Update one step: two updates never start from the same old copy of a
+	// learner. A read-only transaction (see Learner) does not ask for that
+	// lock.
 	settings := url.Values{
 		"_txlock":       {"immediate"},
 		"_busy_timeout": {"5000"},
@@ -58,9 +60,14 @@ func (s *Store) Close() error {
 
 // Learner returns what is saved for a user. A user that is not known yet has
 // an empty Learner.
+//
+// It reads in a read-only transaction. The rows of a learner are in several
+// tables, and one transaction shows them as they were at one moment. Because
+// it is read-only it does not take the write lock, so a read never waits for
+// an update that is still being worked out, or for another read.
 func (s *Store) Learner(ctx context.Context, user string) (learning.Learner, error) {
 	var l learning.Learner
-	err := s.inTx(ctx, func(tx *sql.Tx) error {
+	err := s.inTx(ctx, &sql.TxOptions{ReadOnly: true}, func(tx *sql.Tx) error {
 		var err error
 		l, err = load(ctx, tx, user)
 		return err
@@ -72,7 +79,7 @@ func (s *Store) Learner(ctx context.Context, user string) (learning.Learner, err
 // one transaction. If change returns an error, nothing is saved and Update
 // returns that error.
 func (s *Store) Update(ctx context.Context, user string, change func(*learning.Learner) error) error {
-	return s.inTx(ctx, func(tx *sql.Tx) error {
+	return s.inTx(ctx, nil, func(tx *sql.Tx) error {
 		l, err := load(ctx, tx, user)
 		if err != nil {
 			return err
@@ -85,9 +92,10 @@ func (s *Store) Update(ctx context.Context, user string, change func(*learning.L
 }
 
 // inTx runs fn in a transaction. The transaction is committed if fn returns
-// nil and rolled back if it returns an error.
-func (s *Store) inTx(ctx context.Context, fn func(*sql.Tx) error) error {
-	tx, err := s.db.BeginTx(ctx, nil)
+// nil and rolled back if it returns an error. opts is nil for a transaction
+// that writes.
+func (s *Store) inTx(ctx context.Context, opts *sql.TxOptions, fn func(*sql.Tx) error) error {
+	tx, err := s.db.BeginTx(ctx, opts)
 	if err != nil {
 		return fmt.Errorf("sqlite: begin: %w", err)
 	}

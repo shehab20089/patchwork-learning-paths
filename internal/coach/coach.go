@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"slices"
 	"strings"
@@ -191,8 +192,10 @@ func decodeAnswer(text string, into any) error {
 	if err := dec.Decode(into); err != nil {
 		return fmt.Errorf("the answer is not the JSON that was asked for: %w", err)
 	}
-	if dec.More() {
-		return errors.New("the answer holds more than one JSON value")
+	// Only the end of the text may follow. More() would not do: it calls a
+	// stray "}" or "]" the end of a list and lets it pass.
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return errors.New("the answer has text after its JSON value")
 	}
 	return nil
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/anthropics/anthropic-sdk-go/v2"
@@ -58,10 +59,7 @@ func (c *Claude) Ask(ctx context.Context, q Question) (string, error) {
 		},
 	})
 	if err != nil {
-		if isKeyProblem(err) {
-			return "", fmt.Errorf("claude: %w: %w", ErrNoKey, err)
-		}
-		return "", fmt.Errorf("claude: %w", err)
+		return "", callFailed(err)
 	}
 	// Any other stop reason means the answer is cut off or refused.
 	if message.StopReason != anthropic.StopReasonEndTurn {
@@ -103,10 +101,7 @@ func (c *Claude) Search(ctx context.Context, q Question) ([]Page, error) {
 		}},
 	})
 	if err != nil {
-		if isKeyProblem(err) {
-			return nil, fmt.Errorf("claude: %w: %w", ErrNoKey, err)
-		}
-		return nil, fmt.Errorf("claude: %w", err)
+		return nil, callFailed(err)
 	}
 
 	var pages []Page
@@ -137,17 +132,46 @@ func (c *Claude) Search(ctx context.Context, q Question) ([]Page, error) {
 	}
 }
 
-// isKeyProblem says whether a call failed because of the key: Claude refuses
-// it, or there is none.
-func isKeyProblem(err error) bool {
+// callFailed turns the error of a call to Claude into the error this package
+// reports. A problem with the key becomes ErrNoKey.
+//
+// Errors go to the log, so the result holds no text from outside this
+// program. An error answer of the service carries a message that the service
+// wrote, and the SDK's "no credentials" error lists the places it looked in,
+// with their file paths. Of an error answer only short facts are kept: the
+// status, the kind of error and the id to look the request up with.
+func callFailed(err error) error {
 	var refused *anthropic.Error
-	if errors.As(err, &refused) {
-		return refused.StatusCode == http.StatusUnauthorized
+	var network *url.Error
+	switch {
+	case errors.As(err, &refused):
+		text := fmt.Sprintf("the service answered with status %d", refused.StatusCode)
+		for _, fact := range [][2]string{
+			{"type", string(refused.Type())},
+			{"code", string(refused.ErrorCode())},
+			{"request", refused.RequestID},
+		} {
+			if fact[1] != "" {
+				text += fmt.Sprintf(", %s %q", fact[0], fact[1])
+			}
+		}
+		if refused.StatusCode == http.StatusUnauthorized {
+			return fmt.Errorf("claude: %w: %s", ErrNoKey, text)
+		}
+		return errors.New("claude: " + text)
+	case strings.Contains(err.Error(), noCredentialsText):
+		// Without credentials the SDK does not send the request. It keeps the
+		// type of that error in an internal package, so errors.Is cannot reach
+		// it and the text is all there is to match.
+		// TestClaudeAskWithoutCredentials fails when an SDK update changes the
+		// text. The coach would then still answer with rules, with the less
+		// exact problem "unavailable".
+		return fmt.Errorf("claude: %w: the SDK found no credentials", ErrNoKey)
+	case errors.As(err, &network), errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled):
+		// No answer came: no connection, or the time ran out. Go wrote this
+		// error, and the coach reads the time limit from it.
+		return fmt.Errorf("claude: %w", err)
+	default:
+		return fmt.Errorf("claude: the call failed with an error of type %T", err)
 	}
-	// Without credentials the SDK does not send the request. It keeps the
-	// type of that error in an internal package, so errors.Is cannot reach it
-	// and the text is all there is to match. TestClaudeAskWithoutCredentials
-	// fails when an SDK update changes the text. The coach would then still
-	// answer with rules, with the less exact problem "unavailable".
-	return strings.Contains(err.Error(), noCredentialsText)
 }

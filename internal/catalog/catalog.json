@@ -196,7 +196,7 @@
       "skill": "REST API",
       "stage": 2,
       "hours": 15,
-      "after": ["Golang", "Java", "Python", "Node.js", "Dart"],
+      "afterOneOf": ["Golang", "Java", "Python", "Node.js", "Dart"],
       "learn": [
         "Resources, URLs and the HTTP methods",
         "Status codes, and error replies that a client can act on",
@@ -227,7 +227,7 @@
       "skill": "Redis",
       "stage": 2,
       "hours": 8,
-      "after": ["Golang", "Java", "Python", "Node.js"],
+      "afterOneOf": ["Golang", "Java", "Python", "Node.js"],
       "learn": [
         "Keys, values and the main data types",
         "Caching: what to cache and when it expires",
@@ -386,7 +386,7 @@
       "skill": "Terraform",
       "stage": 3,
       "hours": 12,
-      "after": ["AWS", "Azure", "Google Cloud"],
+      "afterOneOf": ["AWS", "Azure", "Google Cloud"],
       "learn": [
         "Providers, resources and state",
         "Plan and apply, and reading a plan before you run it",

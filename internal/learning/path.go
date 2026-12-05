@@ -96,8 +96,9 @@ type ModuleView struct {
 	// Ready is true for a module that is not started and waits for nothing.
 	Ready bool
 	// WaitsFor lists the modules of the path that this one is better learned
-	// after and that are not done yet. It is advice: any module can be
-	// started at any time.
+	// after and that are not done yet. Of alternatives it lists one, and none
+	// once one of them is done. It is advice: any module can be started at
+	// any time.
 	WaitsFor []skillgraph.Skill
 }
 
@@ -167,11 +168,9 @@ func (pl *Planner) View(p Path) PathView {
 		}
 		mv.HoursLeft = hoursLeft(mv)
 		if m.Status != StatusDone {
-			for _, before := range sp.after {
-				if inPath[before].Status != StatusDone {
-					earlier, _ := pl.graph.Skill(before)
-					mv.WaitsFor = append(mv.WaitsFor, earlier)
-				}
+			for _, before := range sp.waitsFor(inPath) {
+				earlier, _ := pl.graph.Skill(before)
+				mv.WaitsFor = append(mv.WaitsFor, earlier)
 			}
 		}
 		mv.Ready = m.Status == StatusNotStarted && len(mv.WaitsFor) == 0
@@ -243,16 +242,52 @@ type spot struct {
 	skill   skillgraph.Skill
 	content catalog.Module
 	after   []skillgraph.ID // the skills of the same set that this one comes after
+	oneOf   []skillgraph.ID // the skills of the same set of which one is enough
 	depth   int             // length of the longest chain of "after" links below it
+}
+
+// waitsFor lists the modules that are not done and that the module of this
+// spot is better learned after. inPath holds the modules of the path.
+func (sp spot) waitsFor(inPath map[skillgraph.ID]Module) []skillgraph.ID {
+	var open []skillgraph.ID
+	for _, before := range sp.after {
+		if inPath[before].Status != StatusDone {
+			open = append(open, before)
+		}
+	}
+	// Of the alternatives one is enough. While none is done, the module waits
+	// for the one the learner works on, or else for the first in the catalog.
+	var pick skillgraph.ID
+	found := false
+	for _, option := range sp.oneOf {
+		switch inPath[option].Status {
+		case StatusDone:
+			return open
+		case StatusInProgress:
+			if !found || inPath[pick].Status != StatusInProgress {
+				pick, found = option, true
+			}
+		default:
+			if !found {
+				pick, found = option, true
+			}
+		}
+	}
+	if found {
+		open = append(open, pick)
+	}
+	return open
 }
 
 // arrange puts skills in path order: by stage, then modules before the ones
 // that come after them, then by name. Ids that are not in the graph and
 // repeated ids are dropped.
 //
-// Only "after" links between skills of the set count. A module never comes
-// after one from a later stage (the catalog checks this), so sorting by
-// stage and then by depth always puts a module behind what it comes after.
+// Only "after" links between skills of the set count. Alternatives count
+// like any other link here: a module sits behind every alternative that is
+// in the set. A module never comes after one from a later stage (the catalog
+// checks this), so sorting by stage and then by depth always puts a module
+// behind what it comes after.
 func (pl *Planner) arrange(ids []skillgraph.ID) []spot {
 	spots := make(map[skillgraph.ID]*spot, len(ids))
 	for _, id := range ids {
@@ -263,12 +298,13 @@ func (pl *Planner) arrange(ids []skillgraph.ID) []spot {
 		content, _ := pl.catalog.Module(id)
 		spots[id] = &spot{skill: skill, content: content}
 	}
+	outside := func(id skillgraph.ID) bool {
+		_, ok := spots[id]
+		return !ok
+	}
 	for _, sp := range spots {
-		for _, before := range sp.content.After {
-			if _, ok := spots[before]; ok {
-				sp.after = append(sp.after, before)
-			}
-		}
+		sp.after = slices.DeleteFunc(slices.Clone(sp.content.After), outside)
+		sp.oneOf = slices.DeleteFunc(slices.Clone(sp.content.AfterOneOf), outside)
 	}
 
 	// The catalog has no loops in its "after" links, so this ends.
@@ -279,7 +315,7 @@ func (pl *Planner) arrange(ids []skillgraph.ID) []spot {
 			return d
 		}
 		d := 0
-		for _, before := range spots[id].after {
+		for _, before := range slices.Concat(spots[id].after, spots[id].oneOf) {
 			d = max(d, depthOf(before)+1)
 		}
 		depths[id] = d

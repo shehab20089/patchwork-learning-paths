@@ -82,7 +82,7 @@ There are two pages, **My path** and **Profile**, plus a short setup on the firs
 
 - **Setup** (skill profile and gap analysis): list the skills you have, pick a goal, and see the missing skills while you choose, with about how many hours they take. Then remove or add skills before the path is made. The total follows your list: a removed skill takes its hours off and leaves a slot to bring it back.
 - **My path** (learning path and progress): the path is drawn as a patchwork, with one square per module, in the suggested order. Each module has a short bar for its size and says about how many hours it takes, or has left once you started it. The top of the page says how many hours are left on the whole path. Open a module to see what to learn and its checks. Each ticked check fills one more ring of its square and takes hours off what is left. Several modules can be in progress at once. Marking a module done shows what it opens up and what comes next.
-- **Finished path** (the end of the path): when you mark the last module done, all modules join into one picture. My path then shows the skills you started with next to what you learned, and two ways to go on: add a skill or set a new goal. Go decides that a path is done. Add a module or untick a check, and the normal page is back.
+- **Finished path** (the end of the path): when you mark the last module done, all modules join into one picture. My path then shows the skills of your profile next to what you learned, and two ways to go on: add a skill or set a new goal. Go decides that a path is done. Add a module or untick a check, and the normal page is back.
 - **Coach** (agent feature): inside a module, "Explain it with what I know" and "Find places to learn this". On My path, "Ask the coach" for one more skill. When the AI cannot answer, the same place shows a basic answer made by rules, says why, and offers a retry.
 - **Time estimates**: the hours are rough numbers written by hand in the catalog (`internal/catalog/catalog.json`), for a developer who already writes software in another stack. A skill without an entry gets 10 hours. Go adds them up and works out what is left. The screens only show them, always as "about": a clock marks the time of a whole path or list, and a short bar marks one module (a full bar is 40 hours, with a notch every 5).
 - **Profile** (the path changes): change your skills or your goal and see what it does to your path before anything is saved: which modules are new, which leave, that finished ones stay, and about how many hours are then left. At the bottom, **Start over** forgets your skills, your goal, your path and your progress, after asking once. The setup then begins again.
@@ -97,7 +97,7 @@ The coach asks Claude for three things the rules cannot give:
 
 The rules decide what is possible. Claude only picks and explains. Every call to Claude has a time limit, and Go checks every answer: for example, a suggested skill must be one the rules offered. An answer that fails the checks gets one more attempt, and Claude is told what was wrong with the first.
 
-**A link is never made up.** Finding resources takes two steps. First Claude searches the web, at most twice, and Go keeps the pages the searches found: only `https` addresses, each one once. Then Claude picks among those pages by number and says why each fits. Claude never writes an address, so every link on screen is one a search returned. The search only gets names of skills, and nothing the learner typed. When a step fails, the answer is three ready-made web searches for the skill instead (kind `search`), marked as not from AI.
+**A link is never made up.** Finding resources takes two steps. First Claude searches the web, at most twice, and Go keeps the pages the searches found: only `https` addresses, each one once. Then Claude picks among those pages by number and says why each fits. Claude never writes an address, so every link on screen is one a search returned. The search gets names of skills and the topics of the module from the catalog, and nothing the learner typed. When a step fails, the answer is three ready-made web searches for the skill instead (kind `search`), marked as not from AI.
 
 A web search is billed by Anthropic per search, on top of the tokens ($10 per 1,000 searches when this was written). One click runs at most two. Web search is on for a Claude account unless an administrator switched it off.
 
@@ -123,7 +123,7 @@ A web search is billed by Anthropic per search, on top of the tokens ($10 per 1,
 
 ## API
 
-Everything is JSON. `{user}` is a short id you pick, for example `demo`: there is no login. `{skill}` is a skill id from the skill graph.
+Everything is JSON. `{user}` is a short id you pick, for example `demo`: there is no login. Because of that, a call that changes something is refused when a browser sends it from a page of another site. `{skill}` is a skill id from the skill graph.
 
 | Call | What it does |
 |---|---|
@@ -151,7 +151,7 @@ Everything is JSON. `{user}` is a short id you pick, for example `demo`: there i
 
 To take a suggestion, add it as a module with `{"skillId": 97, "source": "coach"}`.
 
-A failed call answers with `{"error": {"code": "...", "message": "..."}}` and status 400 (bad input), 404 (not found) or 409 (the module still has open checks). The coach calls do not fail when the AI does: see "AI coach" above.
+A failed call answers with `{"error": {"code": "...", "message": "..."}}` and status 400 (bad input), 403 (sent by a page of another site), 404 (not found) or 409 (the module still has open checks). The coach calls do not fail when the AI does: see "AI coach" above.
 
 ## Layout
 

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/shehab20089/patchwork-learning-paths/internal/catalog"
 	"github.com/shehab20089/patchwork-learning-paths/internal/learning"
@@ -248,5 +249,34 @@ func TestACancelledContextStopsTheCall(t *testing.T) {
 	err := store.Update(ctx, "demo", func(*learning.Learner) error { return nil })
 	if !errors.Is(err, context.Canceled) {
 		t.Errorf("Update with a cancelled context = %v, want context.Canceled", err)
+	}
+}
+
+// TestAReadDoesNotWaitForAnUpdate reads a learner while an update of the same
+// learner is being worked out. A read does not ask for the write lock, so it
+// answers at once, with what was saved before the update.
+func TestAReadDoesNotWaitForAnUpdate(t *testing.T) {
+	store := newStore(t)
+	want := sample()
+	put(t, store, "demo", want)
+
+	// A read that waited for the write lock would give up after the busy
+	// timeout of five seconds. This context ends before that.
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+
+	var during learning.Learner
+	err := store.Update(ctx, "demo", func(l *learning.Learner) error {
+		l.Profile.Experience = "Changed by the update."
+		var err error
+		during, err = store.Learner(ctx, "demo")
+		return err
+	})
+	if err != nil {
+		t.Fatalf("a read during an update: %v", err)
+	}
+	wantLearner(t, during, want)
+	if got := get(t, store, "demo").Profile.Experience; got != "Changed by the update." {
+		t.Errorf("experience after the update = %q, want the changed text", got)
 	}
 }

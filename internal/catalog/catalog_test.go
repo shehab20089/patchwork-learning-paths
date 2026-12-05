@@ -105,6 +105,31 @@ func TestModuleAfterLinks(t *testing.T) {
 	}
 }
 
+// TestModuleAlternatives checks the links of which one is enough.
+func TestModuleAlternatives(t *testing.T) {
+	g, c := realCatalog(t)
+
+	rest, _ := c.Module(id(t, g, "REST API"))
+	languages := []string{"Golang", "Java", "Python", "Node.js", "Dart"}
+	if got := names(g, rest.AfterOneOf); !slices.Equal(got, languages) {
+		t.Errorf("Module(REST API).AfterOneOf = %v, want %v", got, languages)
+	}
+	if len(rest.After) != 0 {
+		t.Errorf("Module(REST API).After = %v, want none: a language is in one list only", names(g, rest.After))
+	}
+	if got := names(g, rest.Before()); !slices.Equal(got, languages) {
+		t.Errorf("Module(REST API).Before() = %v, want %v", got, languages)
+	}
+
+	lambda, _ := c.Module(id(t, g, "AWS Lambda"))
+	if len(lambda.AfterOneOf) != 0 {
+		t.Errorf("Module(AWS Lambda).AfterOneOf = %v, want none", names(g, lambda.AfterOneOf))
+	}
+	if got, want := names(g, lambda.Before()), []string{"REST API", "AWS"}; !slices.Equal(got, want) {
+		t.Errorf("Module(AWS Lambda).Before() = %v, want %v", got, want)
+	}
+}
+
 func TestGeneralModule(t *testing.T) {
 	g, c := realCatalog(t)
 
@@ -149,6 +174,11 @@ func module(skill string, stage int, after string) string {
 	return fmt.Sprintf(`{"skill": %q, "stage": %d, "hours": 5, "after": [%s], "learn": ["a"], "checks": ["b"]}`, skill, stage, after)
 }
 
+// oneOf is a module with alternatives: one of them is enough to learn first.
+func oneOf(skill string, stage int, alternatives string) string {
+	return fmt.Sprintf(`{"skill": %q, "stage": %d, "hours": 5, "afterOneOf": [%s], "learn": ["a"], "checks": ["b"]}`, skill, stage, alternatives)
+}
+
 func TestParseRejectsBadCatalogs(t *testing.T) {
 	g, err := skillgraph.Parse(strings.NewReader(testGraph))
 	if err != nil {
@@ -178,6 +208,12 @@ func TestParseRejectsBadCatalogs(t *testing.T) {
 		{"module after itself", doc("", module("Go", 1, `"Go"`)), "comes after itself"},
 		{"after links in a loop", doc("", module("Go", 1, `"SQL"`)+","+module("SQL", 1, `"Go"`)), "form a loop"},
 		{"after a module from a later stage", doc("", module("Go", 1, `"SQL"`)+","+module("SQL", 2, "")), "later stage"},
+		{"one alternative only", doc("", oneOf("PostgreSQL", 2, `"Go"`)), "afterOneOf has one skill"},
+		{"an unknown alternative", doc("", oneOf("PostgreSQL", 2, `"Go", "Rust"`)), `"Rust" is not in the skill graph`},
+		{"a module among its own alternatives", doc("", oneOf("Go", 1, `"Go", "SQL"`)), "comes after itself"},
+		{"a skill in after and among the alternatives", doc("", oneOf("PostgreSQL", 2, `"Go", "SQL"`)), "in after and in afterOneOf"},
+		{"alternatives in a loop", doc("", oneOf("Go", 1, `"SQL", "PostgreSQL"`)+","+module("SQL", 1, `"Go"`)), "form a loop"},
+		{"an alternative from a later stage", doc("", oneOf("Go", 1, `"SQL", "PostgreSQL"`)+","+module("SQL", 1, "")+","+module("PostgreSQL", 2, "")), "later stage"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

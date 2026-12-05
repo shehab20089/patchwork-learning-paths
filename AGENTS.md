@@ -14,7 +14,7 @@ A learning-path service for a hackathon. A developer stores a skill profile and 
 ```
 cmd/server/            start-up only: read settings, connect the parts, run, shut down cleanly
 internal/skillgraph/   loads skills.json: look-ups, parents, children, search
-internal/catalog/      hand-written content: goal templates, stages, "after" links, learn points, checks
+internal/catalog/      hand-written content: goal templates, stages, "after" and "one of these first" links, learn points, checks
 internal/learning/     the rules: profile, goal, gap, path, module status, what comes next, change preview
 internal/coach/        AI coach: call with a time limit, check the answer, rule-based fallback
 internal/sqlite/       saves and loads data
