@@ -78,7 +78,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Choice:** a hand-written `catalog.json` that is built into the binary: 8 goal templates and 21 modules, each with a rough number of hours. It uses skill names, not ids, so people can read it. Every other skill gets a general module made from its name. A parent in the graph becomes a "learn this first" link, except for group labels such as DevOps.
 - **Why:** the path must work with no AI at all, because the failing LLM call is scored and a judge may run the service without a key. Fixed content is also easy to test. Trade-offs: the 79 skills without an entry get thin content, and the catalog is one opinion, not a standard.
 - **Agent's role:** the agent proposed the file format and drafted the entries. The checks sit on each module because I had told it earlier that progress belongs to the module, not to a page of its own. The loader checks every name against the graph and refuses loops in the order, so a typo fails the tests.
-- **Commits:** `06a966e`
+- **Commits:** `06a966e`, `8598129`
 - **Looking back:** the hours came late. The README of the kit does not ask how long a path takes, but the challenge page does ("the steps to get there, and how long they'll take"). I only saw it on day 2, when I had the agent read the challenge page and the organizers' answers again and compare them with what we had built. Because the content was already a file written by hand, the fix was small: one number per module, added up in Go, with no AI. Next time I compare the build with every source of the requirements on day 1.
 
 ### D4. Progress belongs to each module, and the order is advice
