@@ -584,7 +584,7 @@ func TestErrors(t *testing.T) {
 		{"remove a module that is not in the path", "DELETE", docker, "", 404, "not_found"},
 		{"check that does not exist", "PUT", golang + "/checks/99", `{"ticked": true}`, 404, "not_found"},
 		{"route that does not exist", "GET", "/api/nope", "", 404, "not_found"},
-		{"method the route does not have", "DELETE", "/api/health", "", 404, "not_found"},
+		{"method the route does not have", "DELETE", "/api/health", "", 405, "method_not_allowed"},
 
 		{"done with open checks", "POST", golang + "/done", "", 409, "checks_open"},
 	}
@@ -606,6 +606,36 @@ func TestErrors(t *testing.T) {
 	s.do("GET", user+"/path", "", http.StatusOK, &pv)
 	if want := (progress{ModulesTotal: 1, ChecksTotal: pv.Progress.ChecksTotal}); pv.Progress != want {
 		t.Errorf("progress after the failed calls = %+v, want %+v", pv.Progress, want)
+	}
+}
+
+// TestAWrongMethodNamesTheRightOnes checks the Allow header: a path that
+// exists says which methods it takes, and a path that does not exist has none.
+func TestAWrongMethodNamesTheRightOnes(t *testing.T) {
+	s := newServer(t)
+
+	tests := []struct {
+		name, method, path string
+		status             int
+		allow              string
+	}{
+		{"path with two methods", "PATCH", "/api/users/demo/profile", 405, "GET, PUT"},
+		{"path with one method", "GET", "/api/users/demo/coach/suggestion", 405, "POST"},
+		{"path that takes a link", "POST", "/api/users/demo/path/modules/1/checks/1/link", 405, "PUT, DELETE"},
+		{"HEAD on a path without GET", "HEAD", "/api/users/demo/path/pace", 405, "PUT"},
+		{"path that does not exist", "PATCH", "/api/nope", 404, ""},
+		{"demo route when the demo is off", "GET", "/api/debug/coach/fail-next", 404, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := server{t: t, h: s.h, g: s.g}.send(tt.method, tt.path, "")
+			if rec.Code != tt.status {
+				t.Errorf("status = %d, want %d\nbody: %s", rec.Code, tt.status, rec.Body)
+			}
+			if got := rec.Header().Get("Allow"); got != tt.allow {
+				t.Errorf("Allow = %q, want %q", got, tt.allow)
+			}
+		})
 	}
 }
 

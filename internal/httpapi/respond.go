@@ -23,6 +23,7 @@ const maxBodyBytes = 1 << 20 // 1 MB
 var (
 	errBadRequest  = errors.New("bad request")
 	errNoRoute     = errors.New("no such route")
+	errWrongMethod = errors.New("method not allowed")
 	errCrossOrigin = errors.New("this request comes from a page of another site, and only the pages of this server may change something")
 )
 
@@ -79,6 +80,8 @@ func (a *API) writeError(w http.ResponseWriter, r *http.Request, err error) {
 		status, code = http.StatusForbidden, "cross_origin"
 	case errors.Is(err, errNoRoute), errors.Is(err, learning.ErrNotFound):
 		status, code = http.StatusNotFound, "not_found"
+	case errors.Is(err, errWrongMethod):
+		status, code = http.StatusMethodNotAllowed, "method_not_allowed"
 	case errors.Is(err, learning.ErrNoPath):
 		status, code = http.StatusNotFound, "no_path"
 	case errors.Is(err, learning.ErrChecksOpen):

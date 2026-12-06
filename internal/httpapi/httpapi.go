@@ -4,8 +4,10 @@
 package httpapi
 
 import (
+	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/shehab20089/patchwork-learning-paths/internal/catalog"
@@ -115,12 +117,36 @@ func (a *API) Handler() http.Handler {
 		route("POST /api/debug/coach/fail-next", a.failNext)
 	}
 
-	// Everything else under /api/ gets a JSON answer too.
-	route("/api/", func(_ http.ResponseWriter, r *http.Request) error {
+	// Everything else under /api/ gets a JSON answer too: 405 for a path that
+	// exists with other methods, 404 for a path that does not exist.
+	route(restOfAPI, func(w http.ResponseWriter, r *http.Request) error {
+		if allowed := allowedMethods(mux, r); len(allowed) > 0 {
+			list := strings.Join(allowed, ", ")
+			w.Header().Set("Allow", list)
+			return fmt.Errorf("%w: %s takes %s, not %s", errWrongMethod, r.URL.Path, list, r.Method)
+		}
 		return notFoundf("there is no %s %s", r.Method, r.URL.Path)
 	})
 
 	return a.logRequests(ownPagesOnly(a, mux))
+}
+
+// restOfAPI is the pattern that catches every API request no route matches.
+const restOfAPI = "/api/"
+
+// allowedMethods returns the methods the path of r has a route for. It asks
+// the router, so the list cannot differ from the routes above.
+func allowedMethods(mux *http.ServeMux, r *http.Request) []string {
+	var allowed []string
+	// A copy, so the request of the caller keeps its own method.
+	probe := r.Clone(r.Context())
+	for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete} {
+		probe.Method = method
+		if _, pattern := mux.Handler(probe); pattern != restOfAPI {
+			allowed = append(allowed, method)
+		}
+	}
+	return allowed
 }
 
 // ownPagesOnly refuses a request that changes something when a browser sends

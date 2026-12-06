@@ -127,7 +127,7 @@ func TestProofLinks(t *testing.T) {
 		{"check 0", "DELETE", golang + "/checks/0/link", ``, http.StatusNotFound, "not_found"},
 		{"a check that is not a number", "PUT", golang + "/checks/two/link", `{"url": "https://example.com"}`, http.StatusBadRequest, "bad_request"},
 		{"a module that is not in the path", "PUT", fmt.Sprintf("%s/path/modules/%d/checks/1/link", user, s.id("Vue.js")), `{"url": "https://example.com"}`, http.StatusNotFound, "not_found"},
-		{"reading a link on its own", "GET", golang + "/checks/2/link", ``, http.StatusNotFound, "not_found"},
+		{"reading a link on its own", "GET", golang + "/checks/2/link", ``, http.StatusMethodNotAllowed, "method_not_allowed"},
 	} {
 		var e apiError
 		s.do(tt.method, tt.path, tt.body, tt.status, &e)
