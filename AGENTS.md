@@ -22,6 +22,7 @@ internal/sqlite/       saves and loads data
 internal/httpapi/      routes and JSON in and out. No rules here.
 internal/webui/        serves the built screens (web/dist)
 web/                   React screens
+docs/screenshots/      the pictures of the README: a made-up learner, no key on screen
 skills.json            the given skill graph. Do not edit it.
 .worklog/README.md     decision log
 ```
