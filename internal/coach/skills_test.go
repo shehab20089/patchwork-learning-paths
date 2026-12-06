@@ -109,6 +109,41 @@ func TestSkillsFromTextUsesTheModel(t *testing.T) {
 	}
 }
 
+// A text can name a job and no skill. The model then points at the words
+// that name the job, once for every skill the job shows.
+func TestSkillsFromTextTakesAJob(t *testing.T) {
+	f := newFixture(t)
+	const text = "I am a Senior Frontend Developer with over 6 years of experience."
+	model := &fakeModel{answers: []string{f.finds(
+		find{"HTML", "strong", 6, "senior frontend developer"},
+		find{"CSS", "strong", 6, "senior frontend developer"},
+		find{"JavaScript", "strong", 6, "senior frontend developer"},
+	)}}
+
+	got := f.coach(model, time.Second).SkillsFromText(context.Background(), text, []skillgraph.ID{f.id("CSS")})
+
+	if got.Source != coach.SourceAI || got.Problem != coach.ProblemNone {
+		t.Fatalf("source = %q, problem = %q; want an answer of the model", got.Source, got.Problem)
+	}
+	// One place in the text may show several skills. They keep the order of
+	// the model, and CSS is left out: the learner listed it.
+	if names := foundNames(got.Skills); !slices.Equal(names, []string{"HTML", "JavaScript"}) {
+		t.Fatalf("skills = %v, want HTML and JavaScript", names)
+	}
+	for _, g := range got.Skills {
+		if g.Level != learning.LevelStrong || g.Years != 6 || g.Quote != "Senior Frontend Developer" {
+			t.Errorf("%s = %s, %d years, quote %q; want strong, 6 years and the job as the learner wrote it",
+				g.Skill.Name, g.Level, g.Years, g.Quote)
+		}
+	}
+	if got.AlreadyListed != 1 {
+		t.Errorf("already listed = %d, want 1: CSS", got.AlreadyListed)
+	}
+	if q := model.asked[0]; !strings.Contains(q.System, "A job the learner has done shows skills too") {
+		t.Error("the system text does not say that a job shows skills")
+	}
+}
+
 func TestSkillsFromTextFallsBackToRules(t *testing.T) {
 	f := newFixture(t)
 	good := find{"Python", "working", 0, "Python scripts"}
