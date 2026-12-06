@@ -18,6 +18,8 @@ export function usePath() {
     hoursLeft: query.data?.hoursLeft ?? 0,
     /** The weeks the rest takes at the learner's hours a week. Null without a pace. */
     pace: query.data?.pace ?? null,
+    /** The checks the learner put a link on, in the order of the path. */
+    proof: query.data?.proof ?? [],
     /** What Go suggests to do now, best first. */
     next: query.data?.next ?? [],
     hasPath: modules.length > 0,

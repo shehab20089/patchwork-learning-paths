@@ -55,10 +55,7 @@ export function FinishedPath({
   return (
     <section
       aria-label={t("path.done.pictureLabel")}
-      className={cn(
-        "relative min-w-0 flex-[1_1_640px] origin-top pt-[22px] lg:max-w-[872px]",
-        entrance && "animate-hang",
-      )}
+      className={cn("relative origin-top pt-[22px]", entrance && "animate-hang")}
     >
       {/* The rod the picture hangs from, with a knob at each end and three loops. */}
       <span

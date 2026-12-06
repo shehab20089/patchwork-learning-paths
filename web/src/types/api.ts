@@ -29,4 +29,11 @@ export type PathModule = {
 };
 
 /** The body of a failed call. */
-export type ApiErrorBody = { error: { code: string; message: string } };
+export type ApiErrorBody = {
+  error: {
+    code: string;
+    message: string;
+    /** A second fixed word, for the few errors with more than one cause to explain. */
+    reason?: string;
+  };
+};

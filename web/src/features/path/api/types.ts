@@ -40,9 +40,28 @@ export type Path = {
   done: boolean;
   /** Null while the learner has not said how many hours a week they study. */
   pace: Pace | null;
+  /** The checks the learner put a link on, in the order of the path. */
+  proof: Proof[];
 };
 
-export type Check = { number: number; text: string; ticked: boolean };
+/** One check with a link: the learner's own proof of the work. */
+export type Proof = {
+  moduleId: number;
+  moduleName: string;
+  /** The number of the check in its module. */
+  check: number;
+  /** The words of the check. */
+  text: string;
+  url: string;
+};
+
+export type Check = {
+  number: number;
+  text: string;
+  ticked: boolean;
+  /** A web address the learner added to show the work. Null without one. */
+  link: string | null;
+};
 
 /** One module with what to learn and its checks. */
 export type ModuleDetail = PathModule & {

@@ -6,6 +6,7 @@ import type { Goal } from "@/features/profile";
 import { cn } from "@/lib/utils";
 
 import type { Progress } from "../api/types";
+import { DownloadPath } from "./DownloadPath";
 import { PathProgress } from "./PathProgress";
 
 type FinishedHeaderProps = {
@@ -57,6 +58,7 @@ export function FinishedHeader({ goal, progress, hoursTotal, entrance }: Finishe
             </HoursNote>
           )}
         </div>
+        <DownloadPath look="button" />
       </div>
     </div>
   );

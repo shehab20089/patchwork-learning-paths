@@ -8,6 +8,7 @@ import { SizeBar } from "@/components/SizeBar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { hasOwnEscape } from "@/utils/ownEscape";
 
 import type { ModuleDetail } from "../api/types";
 import { useFinishModule } from "../hooks/useFinishModule";
@@ -38,6 +39,10 @@ export function ModuleDialog({ knownSkillNames }: { knownSkillNames: string[] })
       <DialogContent
         aria-describedby={undefined}
         className="max-w-[1136px] overflow-hidden border-2 border-cream/25 bg-sheet"
+        // An open form inside the window closes itself on Escape. The window stays.
+        onEscapeKeyDown={(event) => {
+          if (hasOwnEscape(event.target)) event.preventDefault();
+        }}
       >
         <DialogClose asChild>
           <Button

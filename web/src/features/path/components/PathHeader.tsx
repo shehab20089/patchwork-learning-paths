@@ -8,6 +8,7 @@ import type { PathModule } from "@/types/api";
 import type { Progress } from "../api/types";
 import { usePathStore } from "../stores/usePathStore";
 import { countByState, MODULE_STATES } from "../utils/moduleState";
+import { DownloadPath } from "./DownloadPath";
 import { PaceSlot } from "./PaceSlot";
 import { PathProgress } from "./PathProgress";
 
@@ -62,6 +63,8 @@ export function PathHeader({
           </p>
         )}
         <PaceSlot />
+        {/* Last, so it does not move when the pace opens or changes. */}
+        {modules.length > 0 && <DownloadPath look="link" />}
       </div>
 
       <div role="group" aria-label={t("path.legendLabel")} className="flex flex-wrap gap-2.5">

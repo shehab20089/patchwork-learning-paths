@@ -14,6 +14,7 @@ import { FinishedPath } from "../components/FinishedPath";
 import { ModuleDialog } from "../components/ModuleDialog";
 import { NextUp } from "../components/NextUp";
 import { PathHeader } from "../components/PathHeader";
+import { ProofCard } from "../components/ProofCard";
 import { Quilt } from "../components/Quilt";
 import { WhatNext } from "../components/WhatNext";
 import { useAddModule } from "../hooks/useAddModule";
@@ -26,8 +27,18 @@ import { usePathStore } from "../stores/usePathStore";
  * what the learner started with, what they learned, and what they can do now.
  */
 export default function PathPage() {
-  const { modules, progress, hoursTotal, hoursLeft, next, isDone, isLoading, error, refetch } =
-    usePath();
+  const {
+    modules,
+    progress,
+    hoursTotal,
+    hoursLeft,
+    next,
+    proof,
+    isDone,
+    isLoading,
+    error,
+    refetch,
+  } = usePath();
   const { profile } = useProfile();
   const { addModule } = useAddModule();
   const isAddingSkill = usePathStore((s) => s.isAddingSkill);
@@ -75,12 +86,15 @@ export default function PathPage() {
 
       <div className="flex flex-wrap items-start gap-6">
         {isDone ? (
-          <FinishedPath
-            modules={modules}
-            profileSkills={knownSkills}
-            entrance={playEntrance}
-            onEntranceEnd={endEntrance}
-          />
+          <div className="flex min-w-0 flex-[1_1_640px] flex-col gap-6 lg:max-w-[872px]">
+            <FinishedPath
+              modules={modules}
+              profileSkills={knownSkills}
+              entrance={playEntrance}
+              onEntranceEnd={endEntrance}
+            />
+            <ProofCard proof={proof} />
+          </div>
         ) : (
           <Quilt modules={modules} newModuleIds={newModuleIds} />
         )}

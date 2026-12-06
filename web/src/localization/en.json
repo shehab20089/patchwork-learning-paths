@@ -39,7 +39,10 @@
     "goalSkillsRequired": "Add at least one skill your goal needs.",
     "paceEmpty": "Type how many hours you can study each week.",
     "paceWhole": "Use a whole number, like 6.",
-    "paceRange": "Pick a number from 1 to {{max}}."
+    "paceRange": "Pick a number from 1 to {{max}}.",
+    "linkEmpty": "Paste a web address first.",
+    "linkNotWeb": "That is not a web address. It should start with http:// or https://.",
+    "linkTooLong": "That address is too long. Use one with at most {{max}} characters."
   },
   "skills": {
     "addTitle": "Add a skill",
@@ -213,6 +216,41 @@
         "saveKept": "Your pace could not be saved, so the old one stays. Try again.",
         "remove": "Your pace could not be removed. Try again."
       }
+    },
+    "proof": {
+      "add": "Add a link",
+      "addFor": "Add a link to show you did: {{check}}",
+      "change": "Change",
+      "changeFor": "Change the link for: {{check}}",
+      "label": "Link to your work",
+      "placeholder": "https://…",
+      "save": "Save link",
+      "cancel": "Cancel",
+      "help": "A repository, a running app or a certificate. We do not open it, and the coach never sees it.",
+      "remove": "Remove link",
+      "removing": "Removing…",
+      "saved": "Link saved.",
+      "removed": "Link removed.",
+      "title": "Your proof",
+      "sub_one": "{{count}} link you added to your checks",
+      "sub_other": "{{count}} links you added to your checks",
+      "showAll": "Show all {{count}} links",
+      "showFewer": "Show fewer",
+      "errors": {
+        "refused": "That address was not accepted. Check it and try again.",
+        "save": "Your link could not be saved. Try again.",
+        "saveKept": "Your link could not be saved, so the old one stays. Try again.",
+        "remove": "Your link could not be removed. Try again."
+      }
+    },
+    "download": {
+      "label": "Download my path",
+      "hint": "A text file with your goal, your progress and every check.",
+      "making": "Preparing your file…",
+      "done": "Downloaded as <b>{{name}}</b>",
+      "doneSr": "Downloaded as {{name}}",
+      "error": "Your path could not be downloaded. Try again.",
+      "gone": "There is no path to download yet."
     },
     "legendLabel": "Highlight modules by status",
     "quiltLabel": "Your learning path: one square per module, in rows by stage",
