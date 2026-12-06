@@ -60,7 +60,7 @@ Packages are grouped by job. Inside a package, files are named by feature (`prof
 - Every model call has a time limit and a rule-based fallback. The app must work with no key at all.
 - Never trust the model's answer: check it in Go before using it.
 - The model never writes a web address. A link comes from a web search result and the model picks it by number. Only `https` addresses pass.
-- A web search gets names of skills only: nothing the learner typed.
+- A web search gets names of skills and the topics of the module from the catalog: nothing the learner typed.
 - The learner's text is read for skills only when they press the button for it. A quote on the screen is cut out of their own text in Go, never copied from the model's answer.
 - Go says whether a retry can help (`canRetry`): not when the AI is off or the server has no key. The screens show Retry only when it is true.
 
