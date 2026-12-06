@@ -337,6 +337,7 @@ internal/httpapi/      routes and JSON in and out
 internal/webui/        serves the built screens
 web/                   React screens: src/features/<feature> holds api, hooks, components, routes
 docs/screenshots/      the pictures of this README
+agent-logs/            the session logs of the coding agents, as cleaned copies
 skills.json            the given skill graph, unchanged
 STACK_TIERS.md         the given stack tiers table, unchanged
 CHALLENGE.md           the challenge brief (the starter kit's README, unchanged)
@@ -350,6 +351,7 @@ AGENTS.md              rules for the coding agent
 |---|---|
 | [.worklog/README.md](.worklog/README.md) | the decision log: every big decision, when it was made and the commits that carry it out |
 | [AGENTS.md](AGENTS.md) | the rules the coding agent works by in this repo |
+| [agent-logs/](agent-logs/README.md) | the session logs of the coding agents: every Claude Code session and the one Codex review. They are cleaned copies, with no keys, mail addresses, local paths or account ids |
 | [CHALLENGE.md](CHALLENGE.md) | the challenge brief, unchanged |
 
 ## Status

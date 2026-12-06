@@ -23,6 +23,7 @@ internal/httpapi/      routes and JSON in and out. No rules here.
 internal/webui/        serves the built screens (web/dist)
 web/                   React screens
 docs/screenshots/      the pictures of the README: a made-up learner, no key on screen
+agent-logs/            cleaned copies of the session logs. A script writes them: do not edit them by hand.
 skills.json            the given skill graph. Do not edit it.
 .worklog/README.md     decision log
 ```
