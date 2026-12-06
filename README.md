@@ -21,6 +21,8 @@ The five core capabilities work end to end, on screen and over the API.
 - [x] AI coach with a time limit, checked answers and a rule-based fallback (`internal/coach`)
 - [x] Screens (`web/`), served by Go (`internal/webui`)
 - [x] Extension: the coach finds pages on the web to learn a module from (`internal/coach`)
+- [x] Extension: a weekly pace says about when the path could be finished (`internal/learning`)
+- [x] Extension: every ready-made goal says how far it is from your skills (`internal/learning`)
 
 ## Run it locally
 
@@ -85,6 +87,8 @@ There are two pages, **My path** and **Profile**, plus a short setup on the firs
 - **Finished path** (the end of the path): when you mark the last module done, all modules join into one picture. My path then shows the skills of your profile next to what you learned, and two ways to go on: add a skill or set a new goal. Go decides that a path is done. Add a module or untick a check, and the normal page is back.
 - **Coach** (agent feature): inside a module, "Explain it with what I know" and "Find places to learn this". On My path, "Ask the coach" for one more skill. When the AI cannot answer, the same place shows a basic answer made by rules, says why, and offers a retry.
 - **Time estimates**: the hours are rough numbers written by hand in the catalog (`internal/catalog/catalog.json`), for a developer who already writes software in another stack. A skill without an entry gets 10 hours. Go adds them up and works out what is left. The screens only show them, always as "about": a clock marks the time of a whole path or list, and a short bar marks one module (a full bar is 40 hours, with a notch every 5).
+- **Weekly pace** (an extension): on My path, "Set a weekly pace" asks how many hours a week you can study, a whole number from 1 to 80. The page then says about how many weeks are left and around when you could finish. The further away that is, the less exact it reads: the day within eight weeks, the month within a year, only the year after that. Go works it out again on every read, so a ticked check moves it. It is a guide and not a deadline, and you can change it or remove it.
+- **Compare goals** (an extension): in Setup and on Profile, every ready-made goal says about how many hours it would still take, how many skills there are to learn, and how many of its skills you already have. The goal with the fewest hours of its kind is marked. The numbers follow the skills in the form while you change them, before anything is saved. Go counts them from the skills you listed. Checks you ticked on your path are not counted, and Profile says so.
 - **Profile** (the path changes): change your skills or your goal and see what it does to your path before anything is saved: which modules are new, which leave, that finished ones stay, and about how many hours are then left. At the bottom, **Start over** forgets your skills, your goal, your path and your progress, after asking once. The setup then begins again.
 
 ## AI coach

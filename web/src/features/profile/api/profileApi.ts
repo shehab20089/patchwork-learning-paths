@@ -2,6 +2,7 @@ import { USER_URL } from "@/constants/user";
 import axiosInstance from "@/lib/axios";
 
 import type {
+  CompareGoalsResponse,
   GoalTemplatesResponse,
   PreviewProfileResponse,
   Profile,
@@ -38,5 +39,13 @@ export const profileApi = {
   getGoalTemplates: async () => {
     const { data } = await axiosInstance.get<GoalTemplatesResponse>("/goal-templates");
     return data.goalTemplates;
+  },
+
+  /** Asks how far each ready-made goal is for a learner with these skills. Saves nothing. */
+  compareGoals: async (skillIds: number[]) => {
+    const { data } = await axiosInstance.post<CompareGoalsResponse>("/goal-templates/compare", {
+      skillIds,
+    });
+    return data.goals;
   },
 };

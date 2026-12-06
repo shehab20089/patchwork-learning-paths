@@ -9,8 +9,11 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 import type { GoalKind } from "../api/types";
+import { useGoalFits } from "../hooks/useGoalFits";
 import { useGoalTemplates } from "../hooks/useGoalTemplates";
 import { GOAL_KINDS, MAX_TITLE_LENGTH, type ProfileFormValues } from "../validations/profileSchema";
+import { GoalFitsNote } from "./GoalFitsNote";
+import { GoalOption } from "./GoalOption";
 
 type GoalSectionProps = {
   goalSkills: FieldArrayWithId<ProfileFormValues, "goal.skills">[];
@@ -18,19 +21,29 @@ type GoalSectionProps = {
   onRemoveGoalSkill: (index: number) => void;
   /** Shown under the goal, for example the button that goes on. */
   footer?: ReactNode;
+  /** The learner ticked checks on the path. The hours on the goals leave those out. */
+  ticksNote?: boolean;
 };
 
-/** The goal: a ready-made one from the catalog, or one in the learner's own words. */
+/**
+ * The goal: a ready-made one from the catalog, or one in the learner's own
+ * words. Each ready-made goal says how far it is from the skills in the form.
+ */
 export function GoalSection({
   goalSkills,
   onAddGoalSkill,
   onRemoveGoalSkill,
   footer,
+  ticksNote = false,
 }: GoalSectionProps) {
   const { t } = useTranslation();
   const { control, register, setValue, formState } = useFormContext<ProfileFormValues>();
   const goal = useWatch({ control, name: "goal" });
+  const skills = useWatch({ control, name: "skills" });
   const { templates, isLoading, error } = useGoalTemplates();
+  const goalFits = useGoalFits(skills);
+  // In the order of the catalog: sorting by hours would move goals under a finger.
+  const options = templates.filter((template) => template.kind === goal.kind);
   const errors = formState.errors.goal;
   const skillsError = errors?.skills?.root?.message ?? errors?.skills?.message;
 
@@ -85,18 +98,36 @@ export function GoalSection({
         </p>
       )}
 
-      <div role="radiogroup" aria-label={t("profile.goalTitle")} className="flex flex-col gap-2">
-        {templates
-          .filter((template) => template.kind === goal.kind)
-          .map((template) => (
-            <GoalOption
-              key={template.id}
-              checked={!isOwn && goal.template === template.id}
-              onPick={() => pickTemplate(template.id)}
-              title={template.title}
-              summary={template.summary}
-            />
-          ))}
+      {options.length > 0 && (
+        <GoalFitsNote
+          isLoading={goalFits.isLoading}
+          hasFailed={goalFits.hasFailed}
+          hasSkills={skills.length > 0}
+          ticksNote={ticksNote}
+          onRetry={goalFits.retry}
+        />
+      )}
+
+      <div
+        role="radiogroup"
+        aria-label={t("profile.goalTitle")}
+        aria-busy={goalFits.isLoading || goalFits.isUpdating}
+        className="flex flex-col gap-2"
+      >
+        {options.map((template) => (
+          <GoalOption
+            key={template.id}
+            checked={!isOwn && goal.template === template.id}
+            onPick={() => pickTemplate(template.id)}
+            title={template.title}
+            summary={template.summary}
+            fit={goalFits.fits[template.id]}
+            total={template.skills.length}
+            loading={goalFits.isLoading}
+            updating={goalFits.isUpdating}
+          />
+        ))}
+        {/* Go compares only the ready-made goals, so this one shows no numbers. */}
         <GoalOption
           checked={isOwn}
           onPick={pickOwn}
@@ -166,34 +197,5 @@ export function GoalSection({
 
       {footer}
     </section>
-  );
-}
-
-type GoalOptionProps = { checked: boolean; onPick: () => void; title: string; summary: string };
-
-function GoalOption({ checked, onPick, title, summary }: GoalOptionProps) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={checked}
-      onClick={onPick}
-      className={cn(
-        "flex min-h-[54px] items-center gap-3.5 rounded-xl border-2 px-3.5 py-1.5 text-start",
-        checked ? "border-gold bg-gold/12" : "border-cream/20 hover:border-cream/45",
-      )}
-    >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "size-[18px] shrink-0 rounded-full border-2 border-cream shadow-[inset_0_0_0_3px_var(--color-panel)]",
-          checked ? "bg-gold" : "bg-transparent",
-        )}
-      />
-      <span className="flex flex-col gap-0.5">
-        <span className="font-bold">{title}</span>
-        <span className="text-sm text-mist">{summary}</span>
-      </span>
-    </button>
   );
 }

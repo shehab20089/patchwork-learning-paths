@@ -18,10 +18,12 @@ type ProfileEditorProps = {
   layout: "columns" | "stack";
   /** Shown under the goal. */
   goalFooter?: ReactNode;
+  /** The learner ticked checks on the path. The hours on the goals leave those out. */
+  ticksNote?: boolean;
 };
 
 /** The two parts of the skill profile, and the dialog to pick a skill for either. */
-export function ProfileEditor({ editor, layout, goalFooter }: ProfileEditorProps) {
+export function ProfileEditor({ editor, layout, goalFooter, ticksNote }: ProfileEditorProps) {
   const { t } = useTranslation();
   const picker = useProfileStore((s) => s.picker);
   const openPicker = useProfileStore((s) => s.openPicker);
@@ -60,6 +62,7 @@ export function ProfileEditor({ editor, layout, goalFooter }: ProfileEditorProps
           onAddGoalSkill={() => openPicker("goal")}
           onRemoveGoalSkill={goalSkills.remove}
           footer={goalFooter}
+          ticksNote={ticksNote}
         />
       </div>
 

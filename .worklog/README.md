@@ -39,7 +39,7 @@ The first command should list the commits for that decision. The second should s
 | Interface (API, CLI, UI, other) | JSON API, with React screens on top. The Go server serves both |
 | Coding agent(s) and model(s) | Claude Code with Claude Sonnet 5.5 and Claude Fable 5.2. Codex for one review of the code (see "Anything else") |
 | LLM used in the agent feature | Claude through the official Go SDK. The model is a setting: `claude-opus-5-5` unless changed |
-| Extensions built, if any | The coach finds pages on the web to learn a module from (D11) |
+| Extensions built, if any | The coach finds pages on the web to learn a module from (D11); a weekly pace and a comparison of the ready-made goals, both rules with no AI (D13) |
 
 ## Decisions
 
@@ -185,8 +185,8 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Choice:** the first two. Pace: the learner gives whole hours a week, from 1 to 80. Go answers how many weeks the rest of the path takes, rounded up, and the day they end. It is worked out again on every read, so a ticked check moves the day. Comparison: Go runs the gap analysis against all 8 ready-made goals for the skills in the form, and marks the goal with the fewest hours of each kind.
 - **Why:** both answer a question a learner has ("when am I done?", "which goal is nearest?") with numbers the service already holds: the hours and the gap. So they are small, need no key, and cannot fail the way a model call can. Trade-offs: the day is only as good as the rough hours; the comparison counts which skills you have, not how well you know them (the same rule as the gap); and one more table in the database.
 - **Agent's role:** the agent listed five ideas and recommended these two, and I told it to build them. It kept the rules free of the clock: the HTTP layer passes the day in, so a test can stop it on one day. The pace has its own table, so a database file from before opens without a migration, and a test opens such a file. It checked its tests by breaking three rules on purpose: each time a test failed. When it began to plan the screens itself, I stopped it: the design session that drew the other screens designs these two first, and the agent builds what comes back.
-- **Commits:** added with the next commit
-- **Looking back:** to be written when the screens are built.
+- **Commits:** `f41cf87`
+- **Looking back:** the design came back with a rule I had not thought of: the further away the last day is, the less exact the screen says it ("13 December", "May 2027", "2030"), so rough hours do not read like a promise. The agent built both screens from the design notes in one pass. Its test in the browser found one gap in the notes: after a failed load, "Try again" showed the old numbers for a moment. It now shows the loading bars. The hours on a goal leave out ticked checks, so Profile can say 176 hours where My path says 126. A line above the goals says so.
 
 ## Anything else
 

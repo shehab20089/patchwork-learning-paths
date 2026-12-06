@@ -33,6 +33,22 @@ export type GoalTemplate = {
 
 export type GoalTemplatesResponse = { goalTemplates: GoalTemplate[] };
 
+/** How far one ready-made goal is from the skills a learner has. Worked out in Go. */
+export type GoalFit = {
+  /** The id of the ready-made goal. */
+  template: string;
+  /** A rough estimate of the hours for everything still to learn. */
+  hours: number;
+  /** How many skills there are to learn: the goal's own and the ones they build on. */
+  missing: number;
+  /** How many of the goal's own skills the learner already has. */
+  have: number;
+  /** True for the goal with the fewest hours among the goals of its kind. */
+  closest: boolean;
+};
+
+export type CompareGoalsResponse = { goals: GoalFit[] };
+
 /** A goal in a request: a ready-made one by id, or one in the learner's own words. */
 export type GoalBody = { template: string } | { kind: GoalKind; title: string; skillIds: number[] };
 

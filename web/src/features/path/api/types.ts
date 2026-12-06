@@ -14,6 +14,18 @@ export type NextReason = "in_progress" | "unlocked" | "ready";
 
 export type NextStep = { module: PathModule; because: NextReason };
 
+/**
+ * How long the rest of the path takes for a learner who studies the same
+ * hours every week. Go works it out again with every answer.
+ */
+export type Pace = {
+  hoursPerWeek: number;
+  /** The hours left at this pace, rounded up to whole weeks. */
+  weeks: number;
+  /** The day those weeks end, counted from today, as "2027-05-02". */
+  finishBy: string;
+};
+
 /** A whole path. A learner without a path has no modules. */
 export type Path = {
   progress: Progress;
@@ -26,6 +38,8 @@ export type Path = {
   next: NextStep[];
   /** True when there are modules and every one of them is done. Go decides this. */
   done: boolean;
+  /** Null while the learner has not said how many hours a week they study. */
+  pace: Pace | null;
 };
 
 export type Check = { number: number; text: string; ticked: boolean };

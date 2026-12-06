@@ -16,6 +16,8 @@ export function usePath() {
     /** Rough hours for the whole path, and for what is still open. Go adds them up. */
     hoursTotal: query.data?.hoursTotal ?? 0,
     hoursLeft: query.data?.hoursLeft ?? 0,
+    /** The weeks the rest takes at the learner's hours a week. Null without a pace. */
+    pace: query.data?.pace ?? null,
     /** What Go suggests to do now, best first. */
     next: query.data?.next ?? [],
     hasPath: modules.length > 0,

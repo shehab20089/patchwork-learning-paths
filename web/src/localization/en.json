@@ -36,7 +36,10 @@
     "goalRequired": "Pick a goal, or describe your own.",
     "goalTitleRequired": "Give your goal a name.",
     "goalTitleTooLong": "Keep the name of your goal under 120 characters.",
-    "goalSkillsRequired": "Add at least one skill your goal needs."
+    "goalSkillsRequired": "Add at least one skill your goal needs.",
+    "paceEmpty": "Type how many hours you can study each week.",
+    "paceWhole": "Use a whole number, like 6.",
+    "paceRange": "Pick a number from 1 to {{max}}."
   },
   "skills": {
     "addTitle": "Add a skill",
@@ -90,6 +93,19 @@
     "pickKnownSkill": "Add a skill you have",
     "pickGoalSkill": "Add a skill your goal needs",
     "templatesFailed": "The ready-made goals could not be loaded. You can still describe your own.",
+    "compare": {
+      "note": "Hours you would still need, counted from the skills you listed.",
+      "noteNoSkills": "Counted from scratch. Add the skills you have and these hours shrink.",
+      "noteLoading": "Counting the hours…",
+      "noteFailed": "The hours for each goal could not be loaded.",
+      "noteTicks": "Checks you ticked on your path are not counted.",
+      "fewest": "Fewest hours",
+      "toLearn_one": "{{count}} skill to learn",
+      "toLearn_other": "{{count}} skills to learn",
+      "have_one": "You have {{have}} of its {{count}} skill",
+      "have_other": "You have {{have}} of its {{count}} skills",
+      "covered": "You have every skill for this goal."
+    },
     "preview": {
       "title": "If you apply this",
       "sub": "This is your path after the change. Nothing changes until you apply it.",
@@ -169,6 +185,35 @@
     "progress": "{{done}} of {{total}} modules done, {{checksDone}} of {{checksTotal}} checks ticked",
     "hoursOfTotal": "of about {{total}}",
     "hoursAllTicked": "all checks ticked",
+    "pace": {
+      "set": "Set a weekly pace",
+      "sentence_one": "At {{count}} hour a week you could finish in <b>{{span}}</b>, around {{date}}.",
+      "sentence_other": "At {{count}} hours a week you could finish in <b>{{span}}</b>, around {{date}}.",
+      "span": {
+        "weeks_one": "about {{count}} week",
+        "weeks_other": "about {{count}} weeks",
+        "years_one": "more than {{count}} year",
+        "years_other": "more than {{count}} years"
+      },
+      "noteShort": "A rough guide, not a deadline.",
+      "noteLong": "A long road at this pace. A few more hours a week shortens it.",
+      "change": "Change",
+      "changeLabel": "Change your weekly pace",
+      "saved": "Weekly pace saved.",
+      "removed": "Weekly pace removed.",
+      "label": "Hours I can study each week",
+      "save": "Save",
+      "cancel": "Cancel",
+      "help": "A whole number from 1 to {{max}}.",
+      "helpFirst": "You will see about when you could finish.",
+      "remove": "Remove my pace",
+      "removing": "Removing…",
+      "errors": {
+        "save": "Your pace could not be saved. Try again.",
+        "saveKept": "Your pace could not be saved, so the old one stays. Try again.",
+        "remove": "Your pace could not be removed. Try again."
+      }
+    },
     "legendLabel": "Highlight modules by status",
     "quiltLabel": "Your learning path: one square per module, in rows by stage",
     "states": {

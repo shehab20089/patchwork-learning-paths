@@ -18,6 +18,12 @@ export const pathApi = {
     return data;
   },
 
+  /** Says how many hours a week the learner studies. 0 takes the pace away. */
+  setPace: async (hoursPerWeek: number) => {
+    const { data } = await axiosInstance.put<Path>(`${PATH_URL}/pace`, { hoursPerWeek });
+    return data;
+  },
+
   addModule: async ({ skillId, source }: { skillId: number; source: AddSource }) => {
     const { data } = await axiosInstance.post<Path>(`${PATH_URL}/modules`, { skillId, source });
     return data;

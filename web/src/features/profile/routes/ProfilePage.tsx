@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 
 import { ErrorState } from "@/components/ErrorState";
 import { PageLoader } from "@/components/PageLoader";
+import { usePath } from "@/features/path";
 import { ROUTER_CONSTANTS, type PathLocationState } from "@/constants/routerConstants";
 
 import type { Profile } from "../api/types";
@@ -39,6 +40,7 @@ export default function ProfilePage() {
 
 function ProfileWorkbench({ profile }: { profile: Profile }) {
   const navigate = useNavigate();
+  const { hoursLeft, hoursTotal } = usePath();
   const editor = useProfileForm({
     profile,
     onSuccess: ({ change }) => {
@@ -56,7 +58,8 @@ function ProfileWorkbench({ profile }: { profile: Profile }) {
       noValidate
       className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
     >
-      <ProfileEditor editor={editor} layout="stack" />
+      {/* With ticks, My path shows fewer hours for the goal than the goals here do. */}
+      <ProfileEditor editor={editor} layout="stack" ticksNote={hoursLeft < hoursTotal} />
       <ChangePreview
         draft={editor.draft}
         isDirty={editor.isDirty}

@@ -8,6 +8,7 @@ import type { PathModule } from "@/types/api";
 import type { Progress } from "../api/types";
 import { usePathStore } from "../stores/usePathStore";
 import { countByState, MODULE_STATES } from "../utils/moduleState";
+import { PaceSlot } from "./PaceSlot";
 import { PathProgress } from "./PathProgress";
 
 type PathHeaderProps = {
@@ -60,6 +61,7 @@ export function PathHeader({
             )}
           </p>
         )}
+        <PaceSlot />
       </div>
 
       <div role="group" aria-label={t("path.legendLabel")} className="flex flex-wrap gap-2.5">
