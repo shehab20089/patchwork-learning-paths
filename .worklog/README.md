@@ -37,7 +37,7 @@ The first command should list the commits for that decision. The second should s
 |---|---|
 | Stack you built in | Go 1.27 (standard-library HTTP server) |
 | Interface (API, CLI, UI, other) | JSON API, with React screens on top. The Go server serves both |
-| Coding agent(s) and model(s) | Claude Code with Claude Sonnet 5.5 and Claude Fable 5.2 |
+| Coding agent(s) and model(s) | Claude Code with Claude Sonnet 5.5 and Claude Fable 5.2. Codex for one review of the code (see "Anything else") |
 | LLM used in the agent feature | Claude through the official Go SDK. The model is a setting: `claude-opus-5-5` unless changed |
 | Extensions built, if any | The coach finds pages on the web to learn a module from (D11) |
 
@@ -55,7 +55,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Why:** it is a small language, so I can learn enough of it in the time. The formatter and the code checker come with it, which helps me write it the Go way. The HTTP server and the test tools are in the standard library, so there is no framework to learn. Timeouts and errors are written out in the code, which fits the scored part about a failing LLM call. Trade-offs: no classes, repeated error checks, and a real risk that I write TypeScript in Go.
 - **Agent's role:** I asked the agent to compare the three stacks for my case. It recommended Go, and I agreed after reading the trade-offs. The agent guide (`AGENTS.md`) now has a rule against TypeScript habits in Go.
 - **Commits:** `e1bac00`
-- **Looking back:** answered at the end
+- **Looking back:** Go was learnable in the time: the whole service was built on day 2, after one day of planning. The language was not the hard part. Backend habits were. The review (see "Anything else") found things a front-end developer does not think about: any other website open in the same browser could call my API, a `null` body was saved as an empty profile, and a read waited for a write lock. Each fix was short, and two were one call into the standard library. Next time I ask for such a review right after the first working version.
 
 ### D2. Group the Go code by job, and use the standard-library router
 
@@ -64,10 +64,10 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Context:** I needed a structure that Go developers call normal, and that I could follow coming from React projects grouped by feature.
 - **Options considered:** one package for everything; layers by type (controllers, services, repositories); one folder per feature, as in my React projects; full hexagonal layers; packages by job under `internal/`. For HTTP: the Gin framework or the standard library.
 - **Choice:** `cmd/server` plus `internal/` packages by job: `skillgraph`, `catalog`, `learning` (the rules), `coach`, `sqlite`, `httpapi`. Files inside a package are named by feature. Routing uses the standard library.
-- **Why:** this is the layout in Go's own guide, and the compiler keeps `internal/` private. The rules package imports none of the others, so it can be tested alone. The standard router matches methods and path parts since Go 1.22, which is enough for about 20 routes. I did not take feature folders because the features change each other (profile, then path, then progress), and Go does not compile two packages that import each other. Trade-off: one feature is spread over three packages.
+- **Why:** this is the layout in Go's own guide, and the compiler keeps `internal/` private. The rules package imports only the two data packages, so it can be tested alone. The standard router matches methods and path parts since Go 1.22, which is enough for about 20 routes. I did not take feature folders because the features change each other (profile, then path, then progress), and Go does not compile two packages that import each other. Trade-off: one feature is spread over three packages.
 - **Agent's role:** I asked the agent to research layouts that are popular in Go and to recommend one. Its first explanations were too abstract for me, so I made it explain again with pictures and a walk-through until I could follow one request from start to end. Then I challenged it: my React code is grouped by feature, so why not here? It compared both, and I decided to keep packages by job.
 - **Commits:** `e1bac00`, `f091f69`, `60010bd`, `eadaab4`
-- **Looking back:** answered at the end
+- **Looking back:** it held. The rules still import only the skill graph and the catalog, so their tests run with no server, no database and no model. The trade-off was real: one small behaviour often meant edits in two packages. "One of these first" needed the catalog loader and the path rules, and declined suggestions needed the rules and the HTTP layer.
 
 ### D3. Write a small catalog by hand for what the skill graph lacks
 
@@ -91,7 +91,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Why:** this is how people really learn, and a lock would only make them lie to the tool. Trade-off: "what comes next" is a list and not one answer, so the rules give it an order: modules in progress first, then the ones that just opened.
 - **Agent's role:** the agent's first designs all used the four requirements as navigation pages. I rejected that and described the model I wanted. The agent repeated it back and I confirmed it. Here it turned the model into rules and tests, with one test that walks through the whole demo story.
 - **Commits:** `142fa56`, `eadaab4`
-- **Looking back:** answered at the end
+- **Looking back:** the model held. The weak spot was the advice: the catalog said that REST API comes after every language, so in a path with Go and Python it waited for both. The review found it. The catalog now has "one of these first" links, where one finished alternative is enough. Wrong advice is worse than none, so next time I test the order with a path that holds more skills than its goal needs.
 
 ### D5. A profile change re-pieces the path, with a preview first
 
@@ -103,7 +103,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Why:** losing ticks after a goal change is the fastest way to lose trust, and the learner's own choices should win over the planner. Trade-off: a path can hold done modules that the new goal does not need.
 - **Agent's role:** "finished blocks stay" and "preview first" come from the design I chose. The agent filled in the edge cases, for example that a module removed by hand stays out even when a new goal needs it.
 - **Commits:** `142fa56`, `eadaab4`, `f8ecc83`
-- **Looking back:** answered at the end
+- **Looking back:** "the learner's choices win" was the right rule, but I had not listed every way a learner makes a choice. Bringing back a module that had left the path is one, and the next profile change set that module aside again. On the screen, Save could be pressed while the preview still answered an older version of the form. The review found both, and both have a test now. Next time I list the learner's actions first and write one test for each.
 
 ### D6. React shows the screens, Go owns every rule
 
@@ -115,7 +115,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Why:** the video must show the capabilities on screen, and React is where I am fast. An organizer confirmed in the hackathon chat that layers on top may use any tech. Trade-off: two toolchains, and the screens must be built once (Node) before Go can serve them. The built files are not in the repo.
 - **Agent's role:** the agent first advised plain pages made by the server, without React. I showed it the organizer's answer and overruled it.
 - **Commits:** `00c7351`, `a22c7c0`
-- **Looking back:** answered at the end
+- **Looking back:** the split held. Every finding of the review on the screens was about a button or about timing, and none was a rule that had moved into the browser. The cost is the one named above: Node is needed once to build the screens. Without it the API still runs, and the start page says what is missing.
 
 ### D7. The "Patchwork" design: the path is a quilt of modules
 
@@ -139,7 +139,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Why:** the product never depends on the model being up, and a wrong answer cannot change the path unchecked. Trade-offs: the AI part looks smaller than in a chat-first product, and a learner with no key waits about a second before the rule-based answer shows. Later I asked whether to support other AI providers, so that a judge could use any key. I kept Claude only: one client that is tested well is worth more than several that are not. Instead, "no key" became a normal state with its own message, and one test runs the whole program without a key.
 - **Agent's role:** the agent proposed this split in the plan and I accepted it. While building, it read the source of the Claude SDK instead of guessing its calls, and a test against a local stand-in for the Claude API caught one wrong guess (which header carries the key). The agent never gets the key: I paste it into my own terminal, and the agent then tests the running service. The first such test showed one explanation in four thrown away for being too long. Now the prompt states a length for each part, and a second attempt is told what was wrong with the first. The SDK keeps its "no credentials" error type internal, so the agent matches its text, and a test fails if that text changes. A chat that can act on the path may follow as an extension, on the same checked actions.
 - **Commits:** `4fbe3be`, `f712af7`, `b83f7d0`, `0103ac8`, `ba140f5`, `eadaab4`
-- **Looking back:** answered at the end
+- **Looking back:** the fallback paid off during the build: the agent tested the screens on a server with no key, and every one of them worked. What I underestimated is how much checking the code around a model needs. The review still found an answer that was accepted with text after its JSON, an error log that could repeat what the provider wrote, and a coach with nothing left to suggest after 12 refusals although more skills were there.
 
 ### D9. SQLite in one file for storage
 
@@ -151,7 +151,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Why:** nothing to install, no password to keep out of the repo, one command to run. The rules do not know the database, so it can be swapped. Trade-offs: one writer at a time, and not what a large service would use.
 - **Agent's role:** the agent picked SQLite. I stopped it before it built the storage and asked why not SQL Server or MySQL, and whether SQLite would hold for the extensions I plan (MCP, RAG, a chat that acts on the path). It compared them and I agreed.
 - **Commits:** `a1d36fb`, `eadaab4`
-- **Looking back:** answered at the end
+- **Looking back:** for a judge it held: one command, no Docker, no password. The mistake was a setting. To keep two saves apart, every transaction took the write lock as it began, so a plain read waited for a save in progress. The review found it, and reads now run in read-only transactions. The larger extensions (MCP, RAG) are not built, so whether SQLite holds for them is still open.
 
 ### D10. The screens use the React structure I know
 
@@ -163,7 +163,7 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Why:** I can read and fix it quickly, and the split of D6 stays visible in the code. Trade-off: more files than a small demo needs.
 - **Agent's role:** I told the agent to follow my React conventions, which I keep as an agent skill. It wrote every file by hand and did not run or copy the generator script of that skill, because of the rule about earlier own code. It kept the texts in English only, all in one translation file.
 - **Commits:** `a22c7c0`
-- **Looking back:** answered at the end
+- **Looking back:** it kept the fixes small. Most findings of the review on the screens were in one hook, one store or one pure function, and the tests sit next to them (82 tests in 15 files). The cost is the number of files: 146 under `web/src` for an app with two pages in its navigation.
 
 ### D11. Extension: the coach finds learning resources with a web search, and cannot make up a link
 
@@ -171,11 +171,11 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Area:** extension (agent feature)
 - **Context:** the five capabilities ask for a path and for progress, not for teaching. A module said what to learn, but not where. I asked whether the app could find resources.
 - **Options considered:** write links by hand for 100 skills; let the LLM name links from memory; let the LLM search the web and answer in one call; search first, then let the LLM pick from the found pages by number.
-- **Choice:** the last. Claude searches the web with its own search tool, at most twice. Go keeps the pages the searches found: only `https`, each once. Then Claude picks up to three by number and says why each fits the learner, and Go checks the picks. The search gets names of skills only, nothing the learner typed. On failure the same call answers with three ready-made web searches for the skill.
+- **Choice:** the last. Claude searches the web with its own search tool, at most twice. Go keeps the pages the searches found: only `https`, each once. Then Claude picks up to three by number and says why each fits the learner, and Go checks the picks. The search gets names of skills and the topics of the module from the catalog, and nothing the learner typed. On failure the same call answers with three ready-made web searches for the skill.
 - **Why:** an LLM that writes links from memory can write one that does not exist. Here a shown link is always one a search returned. It works for every skill, with no content to keep up to date. Trade-offs: two model calls, so it takes about 6 to 13 seconds; a search costs money; and the pages are only as good as the search, so some come from little-known sites.
 - **Agent's role:** I asked if it would be effective. The agent said yes, named the risk of made-up links and proposed this design. The Claude docs do not say whether a JSON answer works in the same call as a web search (a search always adds citations, and those are refused with JSON answers). So it split the search and the pick into two calls instead of guessing. It tested through my running server, where I hold the key: 12 runs, 11 with AI, and one that hit the time limit and fell back as designed. The live runs showed two flaws that it fixed: a reason named a check by its number, and the search did not know my goal, so for PostgreSQL it found Node.js pages instead of Go ones.
 - **Commits:** `742b16d`
-- **Looking back:** answered at the end
+- **Looking back:** the design held: a link on the screen is always one that a search returned, and the wait of 6 to 13 seconds is the price. One sentence of this entry was wrong. It said the search gets names of skills only, but it also gets the topics of the module from my catalog. The review found it. Nothing the learner typed is sent, which was the point, and the entry and the README now say what really happens. Next time I check a privacy claim against the code before I write it down.
 
 ### D12. A finished path gets its own screen
 
@@ -187,9 +187,10 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Why:** the end of the path is what the learner works for, and it shows start, result and next step on one screen. The browser still decides nothing. Trade-offs: a second look of the main page to keep working, and animation that is switched off for people who ask their system for less motion.
 - **Agent's role:** I raised it as an idea. The agent had a separate design session draw it, showed me the pictures, and built it only after I said yes. Its browser test found two flaws that it fixed: the page stayed scrolled down after the moment, and a stage with two lines of squares lost its striped filling.
 - **Commits:** `a177e61`, `f8ecc83`
-- **Looking back:** answered at the end
+- **Looking back:** one label on this screen was not true. It said "Skills you started with", but Go stores the profile as it is now, not as it was on the first day, so a skill added later counted as a starting skill. The review found it. I changed the words to "Skills in your profile" and did not add storage for the first-day profile. A text on the screen is a claim too, and next time I check it against what the service stores.
 
 ## Anything else
 
 - No login. The user id in the URL picks whose data is used (the demo uses `demo`). This is a shortcut for the five-day window: a real service would put sign-in in front of the API. With no login there is no logout either, so the Profile page has **Start over**: it forgets the learner, and the first visit can be done again.
 - No key is stored. The Claude client reads it from the environment or from the sign-in of Anthropic's command-line tool. The coach does not log the question it sends or the text of the answer it gets, because both can repeat what the learner wrote about themselves.
+- On day 2 a second coding agent (Codex) reviewed the finished code and made 17 comments. I had the first agent judge each comment before it changed anything: 15 led to a fix, one was half right (D11: my text was wrong, not the code), and one I did not follow. That one asked to clear the coach's advice whenever a check is ticked, which throws away an answer that cost money; the advice stays until the profile changes. "The review" in the "Looking back" lines means this one.
