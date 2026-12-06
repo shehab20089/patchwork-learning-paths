@@ -72,7 +72,7 @@ When Claude is switched off, has no key, is too slow, not reachable or wrong, `c
 
 | Tool | Version | Why |
 |---|---|---|
-| [Go](https://go.dev/dl/) | 1.27 or newer | runs the server |
+| [Go](https://go.dev/dl/) | 1.27.4 or newer | runs the server |
 | [Node.js](https://nodejs.org/) | 22.22 or newer (24 works too) | only to build the screens |
 
 Nothing else: no database to install, no key, no C compiler.
@@ -310,7 +310,7 @@ Everything is JSON, apart from the file that `/path/export` sends. `{user}` is a
 
 To take a suggestion, add it as a module with `{"skillId": 97, "source": "coach"}`.
 
-A failed call answers with `{"error": {"code": "...", "message": "..."}}` and status 400 (bad input), 403 (sent by a page of another site), 404 (not found) or 409 (the module still has open checks). A link that Go refuses has the code `bad_link` and, when Go can name the problem, a `reason`: `empty`, `not_web` or `too_long`. The coach calls do not fail when the AI does: see [AI coach](#ai-coach) above.
+A failed call answers with `{"error": {"code": "...", "message": "..."}}` and status 400 (bad input), 403 (sent by a page of another site), 404 (not found), 405 (the path exists, but not with that method; the `Allow` header names the methods it takes) or 409 (the module still has open checks). A link that Go refuses has the code `bad_link` and, when Go can name the problem, a `reason`: `empty`, `not_web` or `too_long`. The coach calls do not fail when the AI does: see [AI coach](#ai-coach) above.
 
 ## Tests and checks
 
