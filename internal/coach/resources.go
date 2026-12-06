@@ -113,12 +113,22 @@ func pickSchema() map[string]any {
 // why each fits the learner. So every link that is shown was found by a
 // search: the model cannot make one up.
 //
+// When the learner asks for other links, shown holds the addresses of the
+// pages they already got for this module. Go leaves those pages out of what
+// the search found, so the model cannot pick one again. The addresses come
+// from the caller, so they are only compared and never put into a prompt.
+//
 // FindResources always returns an answer. When a step fails, the links are
-// ready-made web searches for the skill, which need no model.
-func (c *Coach) FindResources(ctx context.Context, p learning.Profile, m learning.ModuleDetail) Resources {
-	pages, problem := c.searchPages(ctx, p, m)
+// ready-made web searches for the skill, which need no model. When the search
+// worked but found no page that was not shown before, the answer comes from
+// the AI and has no links: that is "nothing new", not a failure.
+func (c *Coach) FindResources(ctx context.Context, p learning.Profile, m learning.ModuleDetail, shown []string) Resources {
+	pages, problem := c.searchPages(ctx, p, m, shown)
 	if problem != ProblemNone {
 		return Resources{Source: SourceRules, Problem: problem, Links: searchLinks(m.Skill.Name)}
+	}
+	if len(pages) == 0 {
+		return Resources{Source: SourceAI}
 	}
 
 	question := Question{
@@ -176,26 +186,77 @@ func (k ResourceKind) forPage() bool {
 }
 
 // searchPages is the first step: the model searches the web. It returns the
-// found pages that can be shown to a learner.
-func (c *Coach) searchPages(ctx context.Context, p learning.Profile, m learning.ModuleDetail) ([]Page, Problem) {
+// found pages that can be shown to a learner and are not in shown, and not
+// more of them than the model is asked about. No pages and no problem means
+// that the search worked, but every page it found was shown before.
+func (c *Coach) searchPages(ctx context.Context, p learning.Profile, m learning.ModuleDetail, shown []string) ([]Page, Problem) {
 	if c.model == nil {
 		return nil, ProblemOff
 	}
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 
-	found, err := c.model.Search(ctx, Question{System: searchSystem, Prompt: c.searchFacts(p, m)})
+	prompt := c.searchFacts(p, m)
+	if len(shown) > 0 {
+		prompt += otherPagesWanted
+	}
+	found, err := c.model.Search(ctx, Question{System: searchSystem, Prompt: prompt})
 	if err != nil {
 		problem := problemOf(err)
 		c.log.WarnContext(ctx, "coach: the web search failed", "for", "resources", "problem", problem, "error", err)
 		return nil, problem
 	}
-	pages := usablePages(found)
-	if len(pages) == 0 {
+	usable := usablePages(found)
+	if len(usable) == 0 {
 		c.log.WarnContext(ctx, "coach: the web search found no page that can be shown", "for", "resources", "found", len(found))
 		return nil, ProblemUnavailable
 	}
-	return pages, ProblemNone
+	pages := withoutShown(usable, shown)
+	if len(pages) == 0 {
+		c.log.InfoContext(ctx, "coach: the web search found only pages that were shown before", "for", "resources", "found", len(usable))
+	}
+	// The limit comes last, so a page that was shown before does not take
+	// the place of a new one.
+	return pages[:min(len(pages), maxPagesAsked)], ProblemNone
+}
+
+// otherPagesWanted is added to the search facts when the learner asks for
+// other links. It is a fixed sentence: which pages the learner saw is not
+// told to the model, Go leaves them out itself.
+const otherPagesWanted = "The learner has already seen the pages a first search finds, and asks for other ones. " +
+	"Search with other words this time: look for a course, a video, exercises or a project to build.\n"
+
+// withoutShown returns the pages whose address is not in shown.
+func withoutShown(pages []Page, shown []string) []Page {
+	if len(shown) == 0 {
+		return pages
+	}
+	skip := make(map[string]bool, len(shown))
+	for _, link := range shown {
+		if key, ok := pageKey(link); ok {
+			skip[key] = true
+		}
+	}
+	var left []Page
+	for _, page := range pages {
+		if key, ok := pageKey(page.URL); !ok || !skip[key] {
+			left = append(left, page)
+		}
+	}
+	return left
+}
+
+// pageKey returns what makes two addresses the same page for a learner: the
+// host in small letters without "www.", the path without a slash at the end,
+// and the query. So "https://go.dev/tour/" and "https://www.go.dev/tour" are
+// one page. It reports false for text that is not a web address.
+func pageKey(link string) (string, bool) {
+	address, err := url.Parse(strings.TrimSpace(link))
+	if err != nil || address.Hostname() == "" {
+		return "", false
+	}
+	host := strings.TrimPrefix(strings.ToLower(address.Hostname()), "www.")
+	return host + strings.TrimSuffix(address.EscapedPath(), "/") + "?" + address.RawQuery, true
 }
 
 // searchFacts writes what the model may know for its searches. A search goes
@@ -235,15 +296,12 @@ func (c *Coach) skillNames(ids []skillgraph.ID) string {
 }
 
 // usablePages keeps the found pages that can be shown to a learner: an
-// address that starts with https, each address once, and not more pages than
-// the model is asked about. Titles come from the web, so they are tidied.
+// address that starts with https, and each address once. Titles come from
+// the web, so they are tidied.
 func usablePages(found []Page) []Page {
 	seen := make(map[string]bool, len(found))
 	var pages []Page
 	for _, page := range found {
-		if len(pages) == maxPagesAsked {
-			break
-		}
 		address, err := url.Parse(strings.TrimSpace(page.URL))
 		// Only plain https addresses: a link is shown to be clicked, so an
 		// address like "javascript:..." must never get through.

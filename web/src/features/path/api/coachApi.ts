@@ -18,11 +18,15 @@ export const coachApi = {
     return data;
   },
 
-  /** Asks for pages on the web to learn a module from. */
-  findResources: async (skillId: number) => {
+  /**
+   * Asks for pages on the web to learn a module from. `leaveOut` lists the
+   * addresses of links the learner already got, so the answer holds other
+   * ones. Its list of resources is empty when the search found nothing new.
+   */
+  findResources: async (skillId: number, leaveOut: string[] = []) => {
     const { data } = await axiosInstance.post<Resources>(
       `${USER_URL}/path/modules/${skillId}/resources`,
-      undefined,
+      leaveOut.length > 0 ? { exclude: leaveOut } : undefined,
       { timeout: FIND_RESOURCES_TIMEOUT_MS },
     );
     return data;

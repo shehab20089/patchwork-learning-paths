@@ -37,7 +37,7 @@ func TestFindResourcesUsesTheModel(t *testing.T) {
 	f := newFixture(t)
 	model := &fakeModel{pages: foundPages, answers: []string{goodPicks}}
 
-	got := f.coach(model, time.Second).FindResources(context.Background(), f.learner.Profile, f.module("Golang"))
+	got := f.coach(model, time.Second).FindResources(context.Background(), f.learner.Profile, f.module("Golang"), nil)
 
 	if got.Source != coach.SourceAI || got.Problem != coach.ProblemNone {
 		t.Fatalf("source = %q, problem = %q; want an answer of the model", got.Source, got.Problem)
@@ -122,7 +122,7 @@ func TestFindResourcesKeepsOnlyUsablePages(t *testing.T) {
 			{"page": 1, "kind": "tutorial", "why": "w"}, {"page": 2, "kind": "docs", "why": "w"}, {"page": 3, "kind": "article", "why": "w"}]}`},
 	}
 
-	got := f.coach(model, time.Second).FindResources(context.Background(), f.learner.Profile, f.module("Golang"))
+	got := f.coach(model, time.Second).FindResources(context.Background(), f.learner.Profile, f.module("Golang"), nil)
 
 	if got.Source != coach.SourceAI || len(got.Links) != 3 {
 		t.Fatalf("source = %q with %d links, want the model's three picks", got.Source, len(got.Links))
@@ -142,13 +142,103 @@ func TestFindResourcesKeepsOnlyUsablePages(t *testing.T) {
 
 	t.Run("the model is not asked about more pages than the limit", func(t *testing.T) {
 		model := &fakeModel{pages: manyPages(25), answers: []string{`{"picks": [{"page": 20, "kind": "docs", "why": "w"}]}`}}
-		got := f.coach(model, time.Second).FindResources(context.Background(), f.learner.Profile, f.module("Golang"))
+		got := f.coach(model, time.Second).FindResources(context.Background(), f.learner.Profile, f.module("Golang"), nil)
 		if got.Source != coach.SourceAI {
 			t.Fatalf("source = %q, problem = %q; want the model's pick of page 20", got.Source, got.Problem)
 		}
 		prompt := model.asked[0].Prompt
 		if !strings.Contains(prompt, "- number 20:") || strings.Contains(prompt, "- number 21:") {
 			t.Errorf("the prompt does not stop at page 20:\n%s", prompt)
+		}
+	})
+}
+
+// TestFindResourcesLeavesOutShownPages is the learner asking for other
+// links: the pages they already got are left out before the model picks.
+func TestFindResourcesLeavesOutShownPages(t *testing.T) {
+	f := newFixture(t)
+	find := func(model *fakeModel, shown []string) coach.Resources {
+		return f.coach(model, time.Second).FindResources(context.Background(), f.learner.Profile, f.module("Golang"), shown)
+	}
+	const pickFirst = `{"picks": [{"page": 1, "kind": "video", "why": "It shows the tools you set up for the first check."}]}`
+
+	t.Run("a page counts as shown however its address is written", func(t *testing.T) {
+		model := &fakeModel{pages: foundPages, answers: []string{pickFirst}}
+		got := find(model, []string{
+			"https://www.go.dev/tour",           // with "www." and without the slash at the end
+			"HTTPS://GoByExample.com",           // in capital letters
+			"https://youtube.com/watch?v=other", // another video: not the page the search found
+			"not an address",
+		})
+
+		if got.Source != coach.SourceAI || got.Problem != coach.ProblemNone {
+			t.Fatalf("source = %q, problem = %q; want an answer of the model", got.Source, got.Problem)
+		}
+		if len(got.Links) != 1 || got.Links[0].URL != "https://www.youtube.com/watch?v=example" {
+			t.Fatalf("links = %+v, want only the video, the one page that was not shown", got.Links)
+		}
+		wantList := "Pages the search found\n- number 1: Go tutorial for beginners (https://www.youtube.com/watch?v=example)\n"
+		if prompt := model.asked[0].Prompt; !strings.HasSuffix(prompt, wantList) {
+			t.Errorf("the model may pick from more than the one new page:\n%s", prompt)
+		}
+
+		// The search is told that other pages are wanted. Which pages were
+		// shown comes from the caller, so it stays out of every prompt.
+		search := model.searched[0].Prompt
+		if !strings.Contains(search, "asks for other ones") {
+			t.Errorf("the search is not told that other pages are wanted:\n%s", search)
+		}
+		for _, prompt := range []string{search, model.asked[0].Prompt} {
+			for _, fromCaller := range []string{"go.dev/tour", "gobyexample", "v=other", "not an address"} {
+				if strings.Contains(strings.ToLower(prompt), fromCaller) {
+					t.Errorf("a prompt holds %q, which the caller sent:\n%s", fromCaller, prompt)
+				}
+			}
+		}
+	})
+
+	t.Run("a first search is not told that other pages are wanted", func(t *testing.T) {
+		model := &fakeModel{pages: foundPages, answers: []string{goodPicks}}
+		find(model, nil)
+		if search := model.searched[0].Prompt; strings.Contains(search, "asks for other ones") {
+			t.Errorf("the first search asks for other pages:\n%s", search)
+		}
+	})
+
+	t.Run("nothing new is an answer without links, not a failure", func(t *testing.T) {
+		model := &fakeModel{pages: foundPages, answers: []string{goodPicks}}
+		got := find(model, []string{foundPages[0].URL, foundPages[1].URL, foundPages[2].URL})
+
+		if got.Source != coach.SourceAI || got.Problem != coach.ProblemNone || len(got.Links) != 0 {
+			t.Fatalf("source = %q, problem = %q, links = %+v; want ai, no problem and no links", got.Source, got.Problem, got.Links)
+		}
+		if len(model.searched) != 1 || len(model.asked) != 0 {
+			t.Errorf("the model searched %d times and was asked %d times, want 1 and 0: there is nothing to pick from",
+				len(model.searched), len(model.asked))
+		}
+	})
+
+	t.Run("the limit counts only new pages", func(t *testing.T) {
+		pages := manyPages(25)
+		model := &fakeModel{pages: pages, answers: []string{pickFirst}}
+		got := find(model, []string{pages[0].URL, pages[1].URL, pages[2].URL})
+
+		if got.Source != coach.SourceAI || len(got.Links) != 1 || got.Links[0].Title != "Page 4" {
+			t.Fatalf("source = %q, links = %+v; want page 4, the first one that was not shown", got.Source, got.Links)
+		}
+		prompt := model.asked[0].Prompt
+		if !strings.Contains(prompt, "- number 20: Page 23 ") || strings.Contains(prompt, "- number 21:") {
+			t.Errorf("the prompt does not hold 20 new pages, pages 4 to 23:\n%s", prompt)
+		}
+	})
+
+	t.Run("a failed search still answers with the rules", func(t *testing.T) {
+		model := &fakeModel{searchErr: errors.New("no network")}
+		got := find(model, []string{foundPages[0].URL})
+
+		if got.Source != coach.SourceRules || got.Problem != coach.ProblemUnavailable || len(got.Links) != 3 {
+			t.Errorf("source = %q, problem = %q, %d links; want rules, unavailable and three searches",
+				got.Source, got.Problem, len(got.Links))
 		}
 	})
 }
@@ -193,7 +283,7 @@ func TestFindResourcesFallsBackToRules(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			f := newFixture(t)
-			got := f.coach(tt.model, 50*time.Millisecond).FindResources(context.Background(), f.learner.Profile, f.module("Golang"))
+			got := f.coach(tt.model, 50*time.Millisecond).FindResources(context.Background(), f.learner.Profile, f.module("Golang"), nil)
 
 			if got.Source != coach.SourceRules || got.Problem != tt.problem {
 				t.Fatalf("source = %q, problem = %q; want rules and %q", got.Source, got.Problem, tt.problem)
@@ -224,7 +314,7 @@ func TestFindResourcesTriesAgainAfterABadPick(t *testing.T) {
 	f := newFixture(t)
 	model := &fakeModel{pages: foundPages, answers: []string{`{"picks": [{"page": 9, "kind": "docs", "why": "w"}]}`, goodPicks}}
 
-	got := f.coach(model, time.Second).FindResources(context.Background(), f.learner.Profile, f.module("Golang"))
+	got := f.coach(model, time.Second).FindResources(context.Background(), f.learner.Profile, f.module("Golang"), nil)
 
 	if got.Source != coach.SourceAI || len(model.asked) != 2 || len(model.searched) != 1 {
 		t.Fatalf("source = %q after %d questions and %d searches, want the model's answer after 2 and 1",
@@ -242,7 +332,7 @@ func TestSearchLinksKeepTheNameWhole(t *testing.T) {
 	module := f.module("Golang")
 	module.Skill.Name = "C#"
 
-	got := f.coach(nil, time.Second).FindResources(context.Background(), f.learner.Profile, module)
+	got := f.coach(nil, time.Second).FindResources(context.Background(), f.learner.Profile, module, nil)
 
 	if want := "https://www.google.com/search?q=C%23+official+documentation"; got.Links[0].URL != want {
 		t.Errorf("the first search = %s, want %s", got.Links[0].URL, want)
@@ -259,7 +349,7 @@ func TestSwitchFailsASearch(t *testing.T) {
 	demo := coach.NewSwitch(model)
 	c := coach.New(demo, f.g, time.Second, slog.New(slog.DiscardHandler))
 	find := func() coach.Resources {
-		return c.FindResources(context.Background(), f.learner.Profile, f.module("Golang"))
+		return c.FindResources(context.Background(), f.learner.Profile, f.module("Golang"), nil)
 	}
 
 	demo.FailNext(1)

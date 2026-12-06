@@ -41,6 +41,17 @@ describe("usePathStore", () => {
     expect(usePathStore.getState().declinedIdeaIds).toEqual([97, 21]);
   });
 
+  it("remembers the links the coach showed, per module", () => {
+    usePathStore.getState().rememberLinks(76, ["https://go.dev/tour/"]);
+    usePathStore.getState().rememberLinks(12, ["https://www.postgresql.org/docs/"]);
+    usePathStore.getState().rememberLinks(76, ["https://go.dev/tour/", "https://gobyexample.com/"]);
+
+    expect(usePathStore.getState().shownLinks).toEqual({
+      76: ["https://go.dev/tour/", "https://gobyexample.com/"],
+      12: ["https://www.postgresql.org/docs/"],
+    });
+  });
+
   it("plays the entrance of a finished path once", () => {
     usePathStore.getState().markPathFinished();
     expect(usePathStore.getState().justFinished).toBe(true);
@@ -60,13 +71,15 @@ describe("usePathStore", () => {
     usePathStore.getState().toggleFilter("done");
     usePathStore.getState().markUnlocked([10]);
     usePathStore.getState().declineIdea(97);
+    usePathStore.getState().rememberLinks(76, ["https://go.dev/tour/"]);
 
     resetLearnerStores();
-    const { filter, unlockedIds, declinedIdeaIds } = usePathStore.getState();
-    expect({ filter, unlockedIds, declinedIdeaIds }).toEqual({
+    const { filter, unlockedIds, declinedIdeaIds, shownLinks } = usePathStore.getState();
+    expect({ filter, unlockedIds, declinedIdeaIds, shownLinks }).toEqual({
       filter: null,
       unlockedIds: [],
       declinedIdeaIds: [],
+      shownLinks: {},
     });
   });
 });

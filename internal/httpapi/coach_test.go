@@ -36,7 +36,11 @@ func (m *fakeModel) Search(_ context.Context, q coach.Question) ([]coach.Page, e
 func (m *fakeModel) Ask(_ context.Context, q coach.Question) (string, error) {
 	m.prompts = append(m.prompts, q.Prompt)
 	if strings.Contains(q.Prompt, "Pages the search found") {
-		return `{"picks": [{"page": 2, "kind": "tutorial", "why": "It teaches Go in the browser, and you know JavaScript."}]}`, nil
+		// It picks the last page of the list: the Tour of Go, as long as that
+		// page is not left out.
+		listed := offeredSkill.FindAllStringSubmatch(q.Prompt, -1)
+		page := listed[len(listed)-1][1]
+		return `{"picks": [{"page": ` + page + `, "kind": "tutorial", "why": "It teaches Go in the browser, and you know JavaScript."}]}`, nil
 	}
 	if !strings.Contains(q.Prompt, "Skills you may suggest") {
 		return `{
@@ -251,6 +255,74 @@ func TestFindResources(t *testing.T) {
 	s.do("POST", fmt.Sprintf("%s/path/modules/%d/resources", user, s.id("Vue.js")), "", http.StatusNotFound, &apiErr)
 	if apiErr.Error.Code != "not_found" {
 		t.Errorf("resources of a module that is not in the path: code = %q, want not_found", apiErr.Error.Code)
+	}
+}
+
+// TestFindOtherResources is the learner asking for other links than the ones
+// they already got: the body lists what to leave out.
+func TestFindOtherResources(t *testing.T) {
+	model := &fakeModel{}
+	s := newServerWith(t, setup{model: model, demo: true})
+	const user = "/api/users/demo"
+	s.withPath(user)
+	find := fmt.Sprintf("%s/path/modules/%d/resources", user, s.id("Golang"))
+
+	// The Tour of Go was shown before, so the model can only pick the other
+	// page the search found.
+	var r resources
+	s.do("POST", find, `{"exclude": ["https://go.dev/tour/"]}`, http.StatusOK, &r)
+	if r.Source != "ai" || r.Problem != nil {
+		t.Fatalf("source = %q, problem = %+v; want ai and no problem", r.Source, r.Problem)
+	}
+	if len(r.Resources) != 1 || r.Resources[0].URL != "https://example.com/go-shop" {
+		t.Fatalf("resources = %+v, want the one page that was not shown before", r.Resources)
+	}
+	// The address the caller sent is in no prompt.
+	for _, prompt := range append(model.searches, model.prompts...) {
+		if strings.Contains(prompt, "go.dev/tour") {
+			t.Errorf("a prompt holds the address the caller sent:\n%s", prompt)
+		}
+	}
+
+	// Everything the search finds was shown before: an answer without links.
+	// The list is empty and not null, so a screen can read its length.
+	rec := s.send("POST", find, `{"exclude": ["https://go.dev/tour/", "https://example.com/go-shop"]}`)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"resources":[]`) {
+		t.Fatalf("nothing new = %d %s; want 200 with an empty list of resources", rec.Code, rec.Body)
+	}
+	r = resources{}
+	s.do("POST", find, `{"exclude": ["https://go.dev/tour/", "https://example.com/go-shop"]}`, http.StatusOK, &r)
+	if r.Source != "ai" || r.Problem != nil {
+		t.Errorf("nothing new: source = %q, problem = %+v; want ai and no problem", r.Source, r.Problem)
+	}
+
+	// A failed search with a body answers like one without: with the rules.
+	s.do("POST", "/api/debug/coach/fail-next", "", http.StatusOK, nil)
+	r = resources{}
+	s.do("POST", find, `{"exclude": ["https://go.dev/tour/"]}`, http.StatusOK, &r)
+	if r.Source != "rules" || r.Problem == nil || len(r.Resources) != 3 {
+		t.Errorf("after fail-next: source = %q, problem = %+v, %d resources; want rules, a problem and three searches",
+			r.Source, r.Problem, len(r.Resources))
+	}
+
+	// A body that asks for too much is refused before any search.
+	searches := len(model.searches)
+	tooMany := `{"exclude": [` + strings.TrimSuffix(strings.Repeat(`"https://site.example/",`, 31), ",") + `]}`
+	tooLong := `{"exclude": ["https://site.example/` + strings.Repeat("x", 2048) + `"]}`
+	for name, body := range map[string]string{
+		"too many addresses":  tooMany,
+		"an address too long": tooLong,
+		"an unknown field":    `{"skip": ["https://go.dev/tour/"]}`,
+		"not a list":          `{"exclude": "https://go.dev/tour/"}`,
+	} {
+		var apiErr apiError
+		s.do("POST", find, body, http.StatusBadRequest, &apiErr)
+		if apiErr.Error.Code != "bad_request" {
+			t.Errorf("%s: code = %q, want bad_request", name, apiErr.Error.Code)
+		}
+	}
+	if len(model.searches) != searches {
+		t.Errorf("a refused body led to %d web searches, want none", len(model.searches)-searches)
 	}
 }
 

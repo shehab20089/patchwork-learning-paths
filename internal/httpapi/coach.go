@@ -89,13 +89,43 @@ type resourceJSON struct {
 	Why   string             `json:"why"`
 }
 
+// Limits for the addresses in the body of the resources route.
+const (
+	maxShownLinks = 30   // three links a search, so ten searches for one module
+	maxLinkLength = 2048 // bytes
+)
+
+type resourcesRequest struct {
+	// Exclude lists the addresses of links the learner already got for this
+	// module.
+	Exclude []string `json:"exclude"`
+}
+
 // findResources answers POST /api/users/{user}/path/modules/{skill}/resources.
 // With the AI it can take two model calls and a web search, so it is slower
 // than the other coach routes.
+//
+// The body is optional: {"exclude": ["https://go.dev/tour/"]} asks for other
+// links than the ones the learner already got. When the search finds nothing
+// new, the answer has "source": "ai" and no resources.
 func (a *API) findResources(w http.ResponseWriter, r *http.Request) error {
 	user, id, err := userAndSkill(r)
 	if err != nil {
 		return err
+	}
+	var req resourcesRequest
+	if r.ContentLength != 0 { // the body may be left out
+		if req, err = decode[resourcesRequest](w, r); err != nil {
+			return err
+		}
+	}
+	if len(req.Exclude) > maxShownLinks {
+		return badRequestf("exclude holds %d addresses, and %d is the most", len(req.Exclude), maxShownLinks)
+	}
+	for i, link := range req.Exclude {
+		if len(link) > maxLinkLength {
+			return badRequestf("address %d in exclude is longer than %d bytes", i+1, maxLinkLength)
+		}
 	}
 	profile, err := a.service.Profile(r.Context(), user)
 	if err != nil {
@@ -106,7 +136,7 @@ func (a *API) findResources(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	found := a.coach.FindResources(r.Context(), profile, detail)
+	found := a.coach.FindResources(r.Context(), profile, detail, req.Exclude)
 	return writeJSON(w, http.StatusOK, resourcesJSON{
 		Source:  found.Source,
 		Problem: toProblem(found.Problem),

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { useFindResources } from "../hooks/useFindResources";
+import { CoachOtherLinks } from "./CoachOtherLinks";
 import { CoachBadge, CoachCallFailed, CoachProblemNote, CoachWaiting } from "./CoachSource";
 
 /**
@@ -84,6 +85,9 @@ export function CoachResources({ skillId }: { skillId: number }) {
           {t("coach.retry")}
         </Button>
       )}
+
+      {/* Only pages the AI coach found can be swapped for other ones. */}
+      {fromAi && <CoachOtherLinks skillId={skillId} onScreen={found.resources} />}
     </div>
   );
 }

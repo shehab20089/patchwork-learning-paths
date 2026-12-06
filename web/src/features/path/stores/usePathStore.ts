@@ -16,6 +16,11 @@ type PathState = {
   /** Suggestions of the coach the learner said "not now" to. The coach is asked for another one. */
   declinedIdeaIds: number[];
   /**
+   * Per module, the addresses of links the coach showed before the ones on
+   * screen now. A search for other links leaves them out.
+   */
+  shownLinks: Record<number, string[]>;
+  /**
    * The learner finished the path a moment ago. The finished path then comes
    * in with an entrance, once.
    */
@@ -28,6 +33,7 @@ type PathState = {
   closeAddSkill: () => void;
   markUnlocked: (skillIds: number[]) => void;
   declineIdea: (skillId: number) => void;
+  rememberLinks: (skillId: number, urls: string[]) => void;
   markPathFinished: () => void;
   endEntrance: () => void;
 };
@@ -39,6 +45,7 @@ export const usePathStore = create<PathState>()((set) => ({
   isAddingSkill: false,
   unlockedIds: [],
   declinedIdeaIds: [],
+  shownLinks: {},
   justFinished: false,
 
   // Opening a module means the learner has moved on: no entrance after it.
@@ -54,6 +61,8 @@ export const usePathStore = create<PathState>()((set) => ({
         ? s.declinedIdeaIds
         : [...s.declinedIdeaIds, skillId],
     })),
+  rememberLinks: (skillId, urls) =>
+    set((s) => ({ shownLinks: { ...s.shownLinks, [skillId]: urls } })),
   markPathFinished: () => set({ justFinished: true }),
   endEntrance: () => set({ justFinished: false }),
 }));

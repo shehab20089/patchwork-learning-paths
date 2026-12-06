@@ -316,6 +316,10 @@
       "fromRules": "Ready-made searches, not from AI",
       "from": "{{kind}} · {{site}}",
       "newTab": "(opens in a new tab)",
+      "findOther": "Find other links",
+      "findingOther": "Searching the web for other links. This takes about ten seconds…",
+      "nothingNew": "The search found no other pages this time.",
+      "kept": "Your links are still here.",
       "kinds": {
         "docs": "Docs",
         "tutorial": "Tutorial",

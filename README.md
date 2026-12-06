@@ -93,11 +93,13 @@ The coach asks Claude for three things the rules cannot give:
 
 - **Explain a module** with the skills you already have: what carries over, what is different, and what to do first.
 - **Suggest one skill** to add to your path, with a reason that fits you.
-- **Find places to learn a module** (an extension): up to three pages from a web search, each with a reason that fits you.
+- **Find places to learn a module** (an extension): up to three pages from a web search, each with a reason that fits you. "Find other links" searches again and leaves out the pages you already got.
 
 The rules decide what is possible. Claude only picks and explains. Every call to Claude has a time limit, and Go checks every answer: for example, a suggested skill must be one the rules offered. An answer that fails the checks gets one more attempt, and Claude is told what was wrong with the first.
 
 **A link is never made up.** Finding resources takes two steps. First Claude searches the web, at most twice, and Go keeps the pages the searches found: only `https` addresses, each one once. Then Claude picks among those pages by number and says why each fits. Claude never writes an address, so every link on screen is one a search returned. The search gets names of skills and the topics of the module from the catalog, and nothing the learner typed. When a step fails, the answer is three ready-made web searches for the skill instead (kind `search`), marked as not from AI.
+
+**Other links.** "Find other links" sends the addresses of the links you already got for the module. Go leaves those pages out of what the new search found, so Claude cannot pick one again. The addresses are only compared in Go and never go into a prompt. When the search finds nothing new, or fails, the screen says so and keeps the links you have.
 
 A web search is billed by Anthropic per search, on top of the tokens ($10 per 1,000 searches when this was written). One click runs at most two. Web search is on for a Claude account unless an administrator switched it off.
 
@@ -145,7 +147,7 @@ Everything is JSON. `{user}` is a short id you pick, for example `demo`: there i
 | `PUT /api/users/{user}/path/modules/{skill}/checks/{n}` | tick or untick check `n` |
 | `POST /api/users/{user}/path/modules/{skill}/done` | mark a module done; says what opened up, what comes next, and whether the path is now done (`pathDone`) |
 | `POST /api/users/{user}/path/modules/{skill}/explain` | the coach explains a module with the skills you have |
-| `POST /api/users/{user}/path/modules/{skill}/resources` | the coach finds pages on the web to learn a module from, or ready-made searches when the AI cannot |
+| `POST /api/users/{user}/path/modules/{skill}/resources` | the coach finds pages on the web to learn a module from, or ready-made searches when the AI cannot; the optional body `{"exclude": ["https://go.dev/tour/"]}` lists links you already got, and the answer has no resources when the search finds nothing new |
 | `POST /api/users/{user}/coach/suggestion` | the coach suggests one skill to add; the optional body `{"exclude": [1, 2]}` lists skills you said no to |
 | `POST /api/debug/coach/fail-next` | only with `-demo`: makes the next AI call fail |
 
