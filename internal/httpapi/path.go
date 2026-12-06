@@ -2,10 +2,12 @@ package httpapi
 
 import (
 	"cmp"
+	"io"
+	"mime"
 	"net/http"
-	"strconv"
 	"time"
 
+	"github.com/shehab20089/patchwork-learning-paths/internal/export"
 	"github.com/shehab20089/patchwork-learning-paths/internal/learning"
 	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
 )
@@ -82,6 +84,21 @@ type pathJSON struct {
 	// Pace is null when the learner did not say how many hours a week they
 	// study.
 	Pace *paceJSON `json:"pace"`
+	// Proof lists the checks the learner put a link on, in path order.
+	Proof []proofJSON `json:"proof"`
+}
+
+// proofJSON is one check with a link: the learner's own proof of the work.
+type proofJSON struct {
+	ModuleID   skillgraph.ID `json:"moduleId"`
+	ModuleName string        `json:"moduleName"`
+	Check      int           `json:"check"`
+	Text       string        `json:"text"`
+	URL        string        `json:"url"`
+}
+
+func toProof(p learning.Proof) proofJSON {
+	return proofJSON{ModuleID: p.Module.ID, ModuleName: p.Module.Name, Check: p.Check, Text: p.Text, URL: p.URL}
 }
 
 // paceJSON says how long the rest of the path takes at the learner's pace.
@@ -102,6 +119,7 @@ func (a *API) toPath(v learning.PathView) pathJSON {
 		Done:       v.Done,
 		HoursTotal: v.HoursTotal,
 		HoursLeft:  v.HoursLeft,
+		Proof:      mapSlice(v.Proof, toProof),
 	}
 	if pace, ok := v.Pace(a.now()); ok {
 		out.Pace = &paceJSON{
@@ -127,16 +145,24 @@ type checkJSON struct {
 	Number int    `json:"number"`
 	Text   string `json:"text"`
 	Ticked bool   `json:"ticked"`
+	// Link is the link the learner put on the check, or null.
+	Link *string `json:"link"`
+}
+
+func toCheck(c learning.Check) checkJSON {
+	out := checkJSON{Number: c.Number, Text: c.Text, Ticked: c.Ticked}
+	if c.Link != "" {
+		out.Link = &c.Link
+	}
+	return out
 }
 
 func (a *API) toModuleDetail(d learning.ModuleDetail) moduleDetailJSON {
 	return moduleDetailJSON{
 		moduleJSON: a.toModule(d.ModuleView),
 		Learn:      d.Learn,
-		Checks: mapSlice(d.Checks, func(c learning.Check) checkJSON {
-			return checkJSON{Number: c.Number, Text: c.Text, Ticked: c.Ticked}
-		}),
-		General: d.General,
+		Checks:     mapSlice(d.Checks, toCheck),
+		General:    d.General,
 	}
 }
 
@@ -171,6 +197,34 @@ func (a *API) getPath(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return writeJSON(w, http.StatusOK, a.toPath(view))
+}
+
+// exportPath answers GET /api/users/{user}/path/export with the whole path as
+// a Markdown file to download: the goal, the progress and every check. It is
+// the one answer of the API that is not JSON. A user without a path gets 404
+// with the code "no_path".
+func (a *API) exportPath(w http.ResponseWriter, r *http.Request) error {
+	user, err := userOf(r)
+	if err != nil {
+		return err
+	}
+	report, err := a.service.Report(r.Context(), user)
+	if err != nil {
+		return err
+	}
+	// One reading of the clock, for the day in the file and in its name.
+	today := a.now()
+	name := export.FileName(report.Goal.Title, today)
+
+	h := w.Header()
+	h.Set("Content-Type", "text/markdown; charset=utf-8")
+	// "attachment" makes a browser save the answer instead of showing it.
+	h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
+	// The file shows the path as it is now. An older copy is of no use.
+	h.Set("Cache-Control", "no-store")
+	// A failed write means the caller went away. There is nobody to tell.
+	_, _ = io.WriteString(w, export.Markdown(report, today))
+	return nil
 }
 
 // putPath answers PUT /api/users/{user}/path with the body
@@ -291,9 +345,9 @@ func (a *API) setCheck(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	check, err := strconv.Atoi(r.PathValue("check"))
+	check, err := checkOf(r)
 	if err != nil {
-		return badRequestf("the check number %q is not a number", r.PathValue("check"))
+		return err
 	}
 	// Ticked is a pointer to tell "ticked": false from a body without it.
 	req, err := decode[struct {
@@ -306,6 +360,58 @@ func (a *API) setCheck(w http.ResponseWriter, r *http.Request) error {
 		return badRequestf(`the body needs "ticked": true or false`)
 	}
 	detail, err := a.service.SetCheck(r.Context(), user, id, check, *req.Ticked)
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, http.StatusOK, a.toModuleDetail(detail))
+}
+
+// setLink answers PUT /api/users/{user}/path/modules/{skill}/checks/{check}/link
+// with the body {"url": "https://example.com/my-work"}. The link is the
+// learner's proof of the work the check asks for. It is saved as it is:
+// nothing here opens it, and the coach never sees it.
+//
+// A link the rules refuse fails with 400 and the code "bad_link". The answer
+// then has a "reason" too, if the rules know one: "empty", "not_web" or
+// "too_long".
+func (a *API) setLink(w http.ResponseWriter, r *http.Request) error {
+	user, id, err := userAndSkill(r)
+	if err != nil {
+		return err
+	}
+	check, err := checkOf(r)
+	if err != nil {
+		return err
+	}
+	// A pointer tells "url": "" from a body without it.
+	req, err := decode[struct {
+		URL *string `json:"url"`
+	}](w, r)
+	if err != nil {
+		return err
+	}
+	if req.URL == nil {
+		return badRequestf(`the body needs "url": a web address`)
+	}
+	detail, err := a.service.SetLink(r.Context(), user, id, check, *req.URL)
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, http.StatusOK, a.toModuleDetail(detail))
+}
+
+// removeLink answers DELETE /api/users/{user}/path/modules/{skill}/checks/{check}/link.
+// Removing the link of a check that has none changes nothing.
+func (a *API) removeLink(w http.ResponseWriter, r *http.Request) error {
+	user, id, err := userAndSkill(r)
+	if err != nil {
+		return err
+	}
+	check, err := checkOf(r)
+	if err != nil {
+		return err
+	}
+	detail, err := a.service.RemoveLink(r.Context(), user, id, check)
 	if err != nil {
 		return err
 	}

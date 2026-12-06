@@ -17,6 +17,7 @@ internal/skillgraph/   loads skills.json: look-ups, parents, children, search
 internal/catalog/      hand-written content: goal templates, stages, "after" and "one of these first" links, learn points, checks
 internal/learning/     the rules: profile, goal, gap, path, module status, what comes next, change preview
 internal/coach/        AI coach: call with a time limit, check the answer, rule-based fallback
+internal/export/       writes the path as a Markdown file, from what the rules report
 internal/sqlite/       saves and loads data
 internal/httpapi/      routes and JSON in and out. No rules here.
 internal/webui/        serves the built screens (web/dist)

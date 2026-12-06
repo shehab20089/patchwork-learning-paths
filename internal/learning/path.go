@@ -52,7 +52,10 @@ type Module struct {
 	// Ticked holds the numbers of the ticked checks. Checks count from 1 and
 	// the numbers are kept in rising order.
 	Ticked []int
-	Aside  Aside
+	// Links holds the links the learner put on checks, in rising order of
+	// the checks. A check has at most one link.
+	Links []Link
+	Aside Aside
 }
 
 // Path is a learner's set of modules. It also holds the modules that were
@@ -77,6 +80,7 @@ func (p Path) clone() Path {
 	modules := slices.Clone(p.Modules)
 	for i := range modules {
 		modules[i].Ticked = slices.Clone(modules[i].Ticked)
+		modules[i].Links = slices.Clone(modules[i].Links)
 	}
 	return Path{Modules: modules}
 }
@@ -129,6 +133,8 @@ type PathView struct {
 	// HoursPerWeek is the pace of the learner, or 0. A Path does not know
 	// it, so View leaves it at 0 and the Service fills it in. See Pace.
 	HoursPerWeek int
+	// Proof lists the checks that have a link, in path order.
+	Proof []Proof
 }
 
 // hoursLeft estimates the time a module still takes. A done module takes
@@ -187,6 +193,14 @@ func (pl *Planner) View(p Path) PathView {
 		if m.Status == StatusDone {
 			view.Progress.ModulesDone++
 		}
+		for _, link := range m.Links {
+			// A link on a check the catalog no longer has is not shown.
+			if link.Check >= 1 && link.Check <= len(sp.content.Checks) {
+				view.Proof = append(view.Proof, Proof{
+					Module: sp.skill, Check: link.Check, Text: sp.content.Checks[link.Check-1], URL: link.URL,
+				})
+			}
+		}
 	}
 	view.Next = nextSteps(view.Modules, nil)
 	view.Done = view.Progress.ModulesTotal > 0 && view.Progress.ModulesDone == view.Progress.ModulesTotal
@@ -198,6 +212,8 @@ type Check struct {
 	Number int // counts from 1
 	Text   string
 	Ticked bool
+	// Link is the link the learner put on the check, or "".
+	Link string
 }
 
 // ModuleDetail is one module with its learning content.
@@ -216,17 +232,42 @@ func (pl *Planner) Module(p Path, id skillgraph.ID) (ModuleDetail, error) {
 	if err != nil {
 		return ModuleDetail{}, err
 	}
-	detail := ModuleDetail{Learn: content.Learn, General: content.General}
-	for i, text := range content.Checks {
-		_, ticked := slices.BinarySearch(m.Ticked, i+1)
-		detail.Checks = append(detail.Checks, Check{Number: i + 1, Text: text, Ticked: ticked})
-	}
+	var view ModuleView
 	for _, mv := range pl.View(p).Modules {
 		if mv.Skill.ID == id {
-			detail.ModuleView = mv
+			view = mv
 		}
 	}
-	return detail, nil
+	return detailOf(m, content, view), nil
+}
+
+// detailOf puts the view of a module together with its content and with the
+// ticks and links of its checks.
+func detailOf(m *Module, content catalog.Module, view ModuleView) ModuleDetail {
+	detail := ModuleDetail{ModuleView: view, Learn: content.Learn, General: content.General}
+	for i, text := range content.Checks {
+		check := Check{Number: i + 1, Text: text}
+		_, check.Ticked = slices.BinarySearch(m.Ticked, check.Number)
+		if at, found := m.linkAt(check.Number); found {
+			check.Link = m.Links[at].URL
+		}
+		detail.Checks = append(detail.Checks, check)
+	}
+	return detail
+}
+
+// checkOf returns the module of the path that has the given check. Checks
+// count from 1. It fails if the path has no such module or the module has no
+// such check.
+func (pl *Planner) checkOf(p *Path, id skillgraph.ID, check int) (*Module, error) {
+	m, content, err := pl.module(p, id)
+	if err != nil {
+		return nil, err
+	}
+	if check < 1 || check > len(content.Checks) {
+		return nil, fmt.Errorf("%w: module %d has no check %d", ErrNotFound, id, check)
+	}
+	return m, nil
 }
 
 // module returns the module of the path for a skill, with its content. It

@@ -165,26 +165,42 @@ func read(ctx context.Context, tx *sql.Tx, user string) (learning.Learner, error
 		return learning.Learner{}, err
 	}
 
-	// The rules need the ticks of a module in rising order.
-	type tick struct {
+	// The rules need the ticks and the links of a module in rising order of
+	// the checks.
+	type mark struct {
 		skill skillgraph.ID
 		check int
+		url   string // of a link
 	}
+	at := make(map[skillgraph.ID]int, len(l.Path.Modules))
+	for i, m := range l.Path.Modules {
+		at[m.Skill] = i
+	}
+
 	ticks, err := query(ctx, tx,
-		func(rows *sql.Rows) (t tick, err error) {
+		func(rows *sql.Rows) (t mark, err error) {
 			return t, rows.Scan(&t.skill, &t.check)
 		},
 		`SELECT skill_id, check_no FROM ticks WHERE learner_id = ? ORDER BY skill_id, check_no`, user)
 	if err != nil {
 		return learning.Learner{}, err
 	}
-	at := make(map[skillgraph.ID]int, len(l.Path.Modules))
-	for i, m := range l.Path.Modules {
-		at[m.Skill] = i
-	}
 	for _, t := range ticks {
 		m := &l.Path.Modules[at[t.skill]]
 		m.Ticked = append(m.Ticked, t.check)
+	}
+
+	links, err := query(ctx, tx,
+		func(rows *sql.Rows) (k mark, err error) {
+			return k, rows.Scan(&k.skill, &k.check, &k.url)
+		},
+		`SELECT skill_id, check_no, url FROM links WHERE learner_id = ? ORDER BY skill_id, check_no`, user)
+	if err != nil {
+		return learning.Learner{}, err
+	}
+	for _, k := range links {
+		m := &l.Path.Modules[at[k.skill]]
+		m.Links = append(m.Links, learning.Link{Check: k.check, URL: k.url})
 	}
 	return l, nil
 }
@@ -264,7 +280,7 @@ func save(ctx context.Context, tx *sql.Tx, user string, l learning.Learner) erro
 		}
 	}
 
-	// Deleting a module deletes its ticks with it.
+	// Deleting a module deletes its ticks and its links with it.
 	if err := exec(`DELETE FROM modules WHERE learner_id = ?`, user); err != nil {
 		return err
 	}
@@ -276,6 +292,13 @@ func save(ctx context.Context, tx *sql.Tx, user string, l learning.Learner) erro
 		}
 		for _, check := range m.Ticked {
 			err := exec(`INSERT INTO ticks (learner_id, skill_id, check_no) VALUES (?, ?, ?)`, user, m.Skill, check)
+			if err != nil {
+				return err
+			}
+		}
+		for _, link := range m.Links {
+			err := exec(`INSERT INTO links (learner_id, skill_id, check_no, url) VALUES (?, ?, ?, ?)`,
+				user, m.Skill, link.Check, link.URL)
 			if err != nil {
 				return err
 			}

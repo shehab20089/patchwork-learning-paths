@@ -27,12 +27,9 @@ func (pl *Planner) Start(p *Path, id skillgraph.ID) error {
 // a done module puts it back in progress, because a done module has every
 // check ticked.
 func (pl *Planner) SetCheck(p *Path, id skillgraph.ID, check int, ticked bool) error {
-	m, content, err := pl.module(p, id)
+	m, err := pl.checkOf(p, id, check)
 	if err != nil {
 		return err
-	}
-	if check < 1 || check > len(content.Checks) {
-		return fmt.Errorf("%w: module %d has no check %d", ErrNotFound, id, check)
 	}
 
 	i, found := slices.BinarySearch(m.Ticked, check)

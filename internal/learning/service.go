@@ -114,6 +114,16 @@ func (s *Service) Path(ctx context.Context, user string) (PathView, error) {
 	return s.view(l), nil
 }
 
+// Report returns the user's whole path with every check, for writing it out.
+// It fails with ErrNoPath for a user without a path.
+func (s *Service) Report(ctx context.Context, user string) (Report, error) {
+	l, err := s.store.Learner(ctx, user)
+	if err != nil {
+		return Report{}, err
+	}
+	return s.planner.Report(l)
+}
+
 // SetPace saves how many hours a week the user plans to study, and returns
 // the path, which then says how long the rest of it takes. Zero takes the
 // pace away.
@@ -168,6 +178,20 @@ func (s *Service) Start(ctx context.Context, user string, id skillgraph.ID) (Mod
 func (s *Service) SetCheck(ctx context.Context, user string, id skillgraph.ID, check int, ticked bool) (ModuleDetail, error) {
 	return s.changeModule(ctx, user, id, func(p *Path) error {
 		return s.planner.SetCheck(p, id, check, ticked)
+	})
+}
+
+// SetLink puts a link on one check of a module of the user's path.
+func (s *Service) SetLink(ctx context.Context, user string, id skillgraph.ID, check int, link string) (ModuleDetail, error) {
+	return s.changeModule(ctx, user, id, func(p *Path) error {
+		return s.planner.SetLink(p, id, check, link)
+	})
+}
+
+// RemoveLink takes the link off one check of a module of the user's path.
+func (s *Service) RemoveLink(ctx context.Context, user string, id skillgraph.ID, check int) (ModuleDetail, error) {
+	return s.changeModule(ctx, user, id, func(p *Path) error {
+		return s.planner.RemoveLink(p, id, check)
 	})
 }
 

@@ -23,6 +23,8 @@ The five core capabilities work end to end, on screen and over the API.
 - [x] Extension: the coach finds pages on the web to learn a module from (`internal/coach`)
 - [x] Extension: a weekly pace says about when the path could be finished (`internal/learning`)
 - [x] Extension: every ready-made goal says how far it is from your skills (`internal/learning`)
+- [x] Extension: the path can be downloaded as a text file (`internal/export`)
+- [x] Extension: a check can hold a link to your work, as proof (`internal/learning`)
 
 ## Run it locally
 
@@ -89,6 +91,8 @@ There are two pages, **My path** and **Profile**, plus a short setup on the firs
 - **Time estimates**: the hours are rough numbers written by hand in the catalog (`internal/catalog/catalog.json`), for a developer who already writes software in another stack. A skill without an entry gets 10 hours. Go adds them up and works out what is left. The screens only show them, always as "about": a clock marks the time of a whole path or list, and a short bar marks one module (a full bar is 40 hours, with a notch every 5).
 - **Weekly pace** (an extension): on My path, "Set a weekly pace" asks how many hours a week you can study, a whole number from 1 to 80. The page then says about how many weeks are left and around when you could finish. The further away that is, the less exact it reads: the day within eight weeks, the month within a year, only the year after that. Go works it out again on every read, so a ticked check moves it. It is a guide and not a deadline, and you can change it or remove it.
 - **Compare goals** (an extension): in Setup and on Profile, every ready-made goal says about how many hours it would still take, how many skills there are to learn, and how many of its skills you already have. The goal with the fewest hours of its kind is marked. The numbers follow the skills in the form while you change them, before anything is saved. Go counts them from the skills you listed. Checks you ticked on your path are not counted, and Profile says so.
+- **Download my path** (an extension): a link on My path, and a button on the finished path, saves the path as one Markdown file: the goal, the progress, the hours, the pace if you set one, and every module with its checks, ticked or not. Go writes the file, and the browser only saves it. A download that fails says so in place, and the same control tries again.
+- **Proof links** (an extension): every check can hold one web address, for example a repository, a running app or a certificate. It is your own note: a tick never depends on it, the server never opens it, and the coach never sees it. Go checks that it is a web address: `http` or `https`, at most 2048 characters, and no user name or password in it. The finished path lists the links under "Your proof", and the downloaded file has them too.
 - **Profile** (the path changes): change your skills or your goal and see what it does to your path before anything is saved: which modules are new, which leave, that finished ones stay, and about how many hours are then left. At the bottom, **Start over** forgets your skills, your goal, your path and your progress, after asking once. The setup then begins again.
 
 ## AI coach
@@ -129,7 +133,7 @@ A web search is billed by Anthropic per search, on top of the tokens ($10 per 1,
 
 ## API
 
-Everything is JSON. `{user}` is a short id you pick, for example `demo`: there is no login. Because of that, a call that changes something is refused when a browser sends it from a page of another site. `{skill}` is a skill id from the skill graph.
+Everything is JSON, apart from the file that `/path/export` sends. `{user}` is a short id you pick, for example `demo`: there is no login. Because of that, a call that changes something is refused when a browser sends it from a page of another site. `{skill}` is a skill id from the skill graph.
 
 | Call | What it does |
 |---|---|
@@ -143,14 +147,17 @@ Everything is JSON. `{user}` is a short id you pick, for example `demo`: there i
 | `GET /api/users/{user}/gap` | missing skills for the saved goal, each with its `hours`, and the `hours` of all of them together. With `?skip=12,34` (ids of skills you leave out), `listHours` is the total without those |
 | `POST /api/users/{user}/gap` | missing skills for a profile that is not saved yet |
 | `DELETE /api/users/{user}` | start over: forget the profile, the path and the progress of this user |
-| `GET /api/users/{user}/path` | the path: modules, progress, what comes next, `hoursTotal` and `hoursLeft`, and `done` (true when every module is done). Each module has its `hours` and `hoursLeft`. `pace` is `null`, or your hours a week with the `weeks` the rest of the path takes (rounded up) and the day they end (`finishBy`, counted from today) |
+| `GET /api/users/{user}/path` | the path: modules, progress, what comes next, `hoursTotal` and `hoursLeft`, and `done` (true when every module is done). Each module has its `hours` and `hoursLeft`. `pace` is `null`, or your hours a week with the `weeks` the rest of the path takes (rounded up) and the day they end (`finishBy`, counted from today). `proof` lists the checks that have a link |
 | `PUT /api/users/{user}/path` | make the path from a list of skills |
 | `PUT /api/users/{user}/path/pace` | say how many hours a week you study: `{"hoursPerWeek": 6}`, a whole number from 1 to 80, or 0 to take the pace away; answers with the path |
+| `GET /api/users/{user}/path/export` | the path as a Markdown file to download. The `Content-Disposition` header names it, for example `my-path-go-backend-developer-2026-12-06.md`. Status 404 with the code `no_path` when there is no path yet |
 | `POST /api/users/{user}/path/modules` | add a module |
 | `DELETE /api/users/{user}/path/modules/{skill}` | remove a module (its ticks are kept) |
-| `GET /api/users/{user}/path/modules/{skill}` | one module: what to learn and its checks |
+| `GET /api/users/{user}/path/modules/{skill}` | one module: what to learn and its checks, each with its `link` (`null` when it has none) |
 | `POST /api/users/{user}/path/modules/{skill}/start` | start a module |
 | `PUT /api/users/{user}/path/modules/{skill}/checks/{n}` | tick or untick check `n` |
+| `PUT /api/users/{user}/path/modules/{skill}/checks/{n}/link` | put a link on check `n`, or replace the one that is there: `{"url": "https://example.com/my-work"}`; answers with the module |
+| `DELETE /api/users/{user}/path/modules/{skill}/checks/{n}/link` | take the link off check `n`; answers with the module |
 | `POST /api/users/{user}/path/modules/{skill}/done` | mark a module done; says what opened up, what comes next, and whether the path is now done (`pathDone`) |
 | `POST /api/users/{user}/path/modules/{skill}/explain` | the coach explains a module with the skills you have |
 | `POST /api/users/{user}/path/modules/{skill}/resources` | the coach finds pages on the web to learn a module from, or ready-made searches when the AI cannot; the optional body `{"exclude": ["https://go.dev/tour/"]}` lists links you already got, and the answer has no resources when the search finds nothing new |
@@ -159,7 +166,7 @@ Everything is JSON. `{user}` is a short id you pick, for example `demo`: there i
 
 To take a suggestion, add it as a module with `{"skillId": 97, "source": "coach"}`.
 
-A failed call answers with `{"error": {"code": "...", "message": "..."}}` and status 400 (bad input), 403 (sent by a page of another site), 404 (not found) or 409 (the module still has open checks). The coach calls do not fail when the AI does: see "AI coach" above.
+A failed call answers with `{"error": {"code": "...", "message": "..."}}` and status 400 (bad input), 403 (sent by a page of another site), 404 (not found) or 409 (the module still has open checks). A link that Go refuses has the code `bad_link` and, when Go can name the problem, a `reason`: `empty`, `not_web` or `too_long`. The coach calls do not fail when the AI does: see "AI coach" above.
 
 ## Layout
 
@@ -169,6 +176,7 @@ internal/skillgraph/   loads skills.json: look-ups, parents, children, search
 internal/catalog/      hand-written content: goal templates, stages, checks
 internal/learning/     the rules: profile, gap, path, progress
 internal/coach/        AI coach: asks Claude, checks the answer, falls back to rules
+internal/export/       writes the path as a Markdown file
 internal/sqlite/       saves and loads data
 internal/httpapi/      routes and JSON in and out
 internal/webui/        serves the built screens

@@ -56,22 +56,31 @@ type errorDetail struct {
 	Code string `json:"code"`
 	// Message is a sentence for a person.
 	Message string `json:"message"`
+	// Reason is a second fixed word, for the errors that have more than one
+	// cause a screen can explain. Most errors have none.
+	Reason string `json:"reason,omitempty"`
 }
 
 // writeError maps an error to a status code and writes it as JSON. errors.Is
 // looks through the wrapping, so the rules can add details to their errors.
 func (a *API) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	var status int
-	var code string
+	var code, reason string
+	var badLink *learning.LinkError
 	switch {
 	case errors.Is(err, errBadRequest):
 		status, code = http.StatusBadRequest, "bad_request"
+	// A refused link is an ErrInvalid too, so this case comes first.
+	case errors.As(err, &badLink):
+		status, code, reason = http.StatusBadRequest, "bad_link", string(badLink.Reason)
 	case errors.Is(err, learning.ErrInvalid):
 		status, code = http.StatusBadRequest, "invalid"
 	case errors.Is(err, errCrossOrigin):
 		status, code = http.StatusForbidden, "cross_origin"
 	case errors.Is(err, errNoRoute), errors.Is(err, learning.ErrNotFound):
 		status, code = http.StatusNotFound, "not_found"
+	case errors.Is(err, learning.ErrNoPath):
+		status, code = http.StatusNotFound, "no_path"
 	case errors.Is(err, learning.ErrChecksOpen):
 		status, code = http.StatusConflict, "checks_open"
 	case errors.Is(err, context.Canceled):
@@ -87,7 +96,7 @@ func (a *API) writeError(w http.ResponseWriter, r *http.Request, err error) {
 		a.log.ErrorContext(r.Context(), "request failed", "method", r.Method, "path", r.URL.Path, "error", err)
 		message = "Something went wrong on the server."
 	}
-	if err := writeJSON(w, status, errorJSON{Error: errorDetail{Code: code, Message: message}}); err != nil {
+	if err := writeJSON(w, status, errorJSON{Error: errorDetail{Code: code, Message: message, Reason: reason}}); err != nil {
 		a.log.ErrorContext(r.Context(), "write the error answer", "error", err)
 	}
 }
@@ -152,6 +161,15 @@ func skillOf(r *http.Request) (skillgraph.ID, error) {
 		return 0, badRequestf("the skill id %q is not a number", r.PathValue("skill"))
 	}
 	return skillgraph.ID(id), nil
+}
+
+// checkOf returns the number of the check in the path of a request.
+func checkOf(r *http.Request) (int, error) {
+	check, err := strconv.Atoi(r.PathValue("check"))
+	if err != nil {
+		return 0, badRequestf("the check number %q is not a number", r.PathValue("check"))
+	}
+	return check, nil
 }
 
 // userAndSkill returns the user id and the skill id in the path of a request.

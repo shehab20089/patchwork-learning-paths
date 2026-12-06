@@ -92,6 +92,7 @@ func (a *API) Handler() http.Handler {
 
 	// Learning path.
 	route("GET /api/users/{user}/path", a.getPath)
+	route("GET /api/users/{user}/path/export", a.exportPath)
 	route("PUT /api/users/{user}/path", a.putPath)
 	route("POST /api/users/{user}/path/modules", a.addModule)
 	route("DELETE /api/users/{user}/path/modules/{skill}", a.removeModule)
@@ -101,6 +102,8 @@ func (a *API) Handler() http.Handler {
 	route("GET /api/users/{user}/path/modules/{skill}", a.getModule)
 	route("POST /api/users/{user}/path/modules/{skill}/start", a.startModule)
 	route("PUT /api/users/{user}/path/modules/{skill}/checks/{check}", a.setCheck)
+	route("PUT /api/users/{user}/path/modules/{skill}/checks/{check}/link", a.setLink)
+	route("DELETE /api/users/{user}/path/modules/{skill}/checks/{check}/link", a.removeLink)
 	route("POST /api/users/{user}/path/modules/{skill}/done", a.finishModule)
 
 	// AI coach. These always answer: with the model's help, or with rules.

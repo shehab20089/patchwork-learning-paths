@@ -57,9 +57,16 @@ func sample() learning.Learner {
 			},
 		},
 		Path: learning.Path{Modules: []learning.Module{
-			{Skill: 7, Status: learning.StatusDone, Source: learning.SourceGoal, Ticked: []int{1, 2, 3}},
+			{
+				Skill: 7, Status: learning.StatusDone, Source: learning.SourceGoal, Ticked: []int{1, 2, 3},
+				Links: []learning.Link{{Check: 1, URL: "https://example.com/tour"}, {Check: 3, URL: "https://example.org/tool"}},
+			},
 			{Skill: 2, Status: learning.StatusInProgress, Source: learning.SourceParent, Ticked: []int{2, 4}},
-			{Skill: 9, Status: learning.StatusNotStarted, Source: learning.SourceAdded, Aside: learning.AsideByYou},
+			// A link needs no tick, and it stays with a module that is set aside.
+			{
+				Skill: 9, Status: learning.StatusNotStarted, Source: learning.SourceAdded, Aside: learning.AsideByYou,
+				Links: []learning.Link{{Check: 2, URL: "http://example.net/notes?page=2#top"}},
+			},
 			{Skill: 4, Status: learning.StatusInProgress, Source: learning.SourceCoach, Ticked: []int{1}, Aside: learning.AsideByGoal},
 		}},
 		HoursPerWeek: 6,
@@ -94,7 +101,7 @@ func wantLearner(t *testing.T, got, want learning.Learner) {
 	t.Helper()
 	sameModule := func(a, b learning.Module) bool {
 		return a.Skill == b.Skill && a.Status == b.Status && a.Source == b.Source && a.Aside == b.Aside &&
-			slices.Equal(a.Ticked, b.Ticked)
+			slices.Equal(a.Ticked, b.Ticked) && slices.Equal(a.Links, b.Links)
 	}
 	same := got.Profile.Experience == want.Profile.Experience &&
 		slices.Equal(got.Profile.Skills, want.Profile.Skills) &&
@@ -216,13 +223,36 @@ func TestThePaceIsSavedChangedAndTakenAway(t *testing.T) {
 	}
 }
 
-// TestAnOlderFileGetsThePaceTable opens a database file from before the pace
-// existed: it has no paces table. Opening it adds the table and keeps what
-// was saved.
-func TestAnOlderFileGetsThePaceTable(t *testing.T) {
+// TestTheLinksAreSavedChangedAndTakenAway follows the links of one learner.
+func TestTheLinksAreSavedChangedAndTakenAway(t *testing.T) {
+	store := newStore(t)
+	l := sample()
+	for _, links := range [][]learning.Link{
+		{{Check: 2, URL: "https://example.com/first"}},
+		{{Check: 2, URL: "https://example.com/second"}, {Check: 3, URL: "https://example.com/third"}},
+		nil,
+	} {
+		l.Path.Modules[0].Links = links
+		put(t, store, "demo", l)
+		wantLearner(t, get(t, store, "demo"), l)
+	}
+
+	// A module that leaves the learner takes its links with it.
+	l.Path.Modules = l.Path.Modules[:2]
+	put(t, store, "demo", l)
+	wantLearner(t, get(t, store, "demo"), l)
+}
+
+// TestAnOlderFileGetsTheNewTables opens a database file from before the pace
+// and the links existed: it has no table for them. Opening it adds the
+// tables and keeps what was saved.
+func TestAnOlderFileGetsTheNewTables(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "old.db")
 	old := sample()
 	old.HoursPerWeek = 0
+	for i := range old.Path.Modules {
+		old.Path.Modules[i].Links = nil
+	}
 
 	first := open(t, path)
 	put(t, first, "demo", old)
@@ -235,8 +265,10 @@ func TestAnOlderFileGetsThePaceTable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open the file: %v", err)
 	}
-	if _, err := db.Exec("DROP TABLE paces"); err != nil {
-		t.Fatalf("drop the paces table: %v", err)
+	for _, table := range []string{"paces", "links"} {
+		if _, err := db.Exec("DROP TABLE " + table); err != nil {
+			t.Fatalf("drop the %s table: %v", table, err)
+		}
 	}
 	if err := db.Close(); err != nil {
 		t.Fatalf("close the file: %v", err)
@@ -245,6 +277,7 @@ func TestAnOlderFileGetsThePaceTable(t *testing.T) {
 	second := open(t, path)
 	wantLearner(t, get(t, second, "demo"), old)
 	old.HoursPerWeek = 6
+	old.Path.Modules[0].Links = []learning.Link{{Check: 1, URL: "https://example.com/tour"}}
 	put(t, second, "demo", old)
 	wantLearner(t, get(t, second, "demo"), old)
 }

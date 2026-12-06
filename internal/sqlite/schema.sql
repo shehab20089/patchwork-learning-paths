@@ -53,3 +53,15 @@ CREATE TABLE IF NOT EXISTS ticks (
     PRIMARY KEY (learner_id, skill_id, check_no),
     FOREIGN KEY (learner_id, skill_id) REFERENCES modules (learner_id, skill_id) ON DELETE CASCADE
 ) STRICT, WITHOUT ROWID;
+
+-- The links a learner put on checks, to show the work. A check can have a
+-- link without a tick. Like the paces, it is a table of its own, so an older
+-- database file needs no change.
+CREATE TABLE IF NOT EXISTS links (
+    learner_id TEXT    NOT NULL,
+    skill_id   INTEGER NOT NULL,
+    check_no   INTEGER NOT NULL CHECK (check_no >= 1),
+    url        TEXT    NOT NULL CHECK (url <> ''),
+    PRIMARY KEY (learner_id, skill_id, check_no),
+    FOREIGN KEY (learner_id, skill_id) REFERENCES modules (learner_id, skill_id) ON DELETE CASCADE
+) STRICT, WITHOUT ROWID;

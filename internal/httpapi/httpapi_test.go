@@ -198,6 +198,14 @@ type (
 		Next       []nextStep
 		Done       bool
 		Pace       *pace // nil when the learner set no pace
+		Proof      []proof
+	}
+	proof struct {
+		ModuleID   skillgraph.ID
+		ModuleName string
+		Check      int
+		Text       string
+		URL        string
 	}
 	moduleDetail struct {
 		module
@@ -206,6 +214,7 @@ type (
 			Number int
 			Text   string
 			Ticked bool
+			Link   *string // nil when the check has no link
 		}
 		General bool
 	}
@@ -239,7 +248,7 @@ type (
 		}
 	}
 	apiError struct {
-		Error struct{ Code, Message string }
+		Error struct{ Code, Message, Reason string }
 	}
 )
 
