@@ -7,6 +7,8 @@
 **Your skills and a goal become a learning path that you follow square by square.**<br>
 A Go backend holds every rule and every AI call. The path still works when the AI does not.
 
+**[▶ Watch the demo video on YouTube (2:53)](https://youtu.be/wGJeBZGmnNk)**
+
 ![Go 1.27](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB)
 ![SQLite](https://img.shields.io/badge/SQLite-one_file-003B57?logo=sqlite&logoColor=white)
@@ -349,6 +351,7 @@ AGENTS.md              rules for the coding agent
 
 | File | What it is |
 |---|---|
+| [Demo video](https://youtu.be/wGJeBZGmnNk) | a screen recording of 2:53 that shows the five core capabilities and the extensions working, with the AI failing once on purpose |
 | [.worklog/README.md](.worklog/README.md) | the decision log: every big decision, when it was made and the commits that carry it out |
 | [AGENTS.md](AGENTS.md) | the rules the coding agent works by in this repo |
 | [agent-logs/](agent-logs/README.md) | the session logs of the coding agents: every Claude Code session and the one Codex review. They are cleaned copies, with no keys, mail addresses, local paths or account ids |
