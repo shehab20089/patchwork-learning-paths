@@ -25,6 +25,14 @@ CREATE TABLE IF NOT EXISTS goal_skills (
     PRIMARY KEY (learner_id, skill_id)
 ) STRICT, WITHOUT ROWID;
 
+-- How many hours a week a learner plans to study. A learner who did not say
+-- has no row. It is a table of its own, so a database file from before the
+-- pace existed needs no change: this table is simply added to it.
+CREATE TABLE IF NOT EXISTS paces (
+    learner_id     TEXT    PRIMARY KEY REFERENCES learners (id) ON DELETE CASCADE,
+    hours_per_week INTEGER NOT NULL CHECK (hours_per_week > 0)
+) STRICT, WITHOUT ROWID;
+
 -- The modules of a learner's path. A module that was set aside stays here
 -- with its status, so it can come back.
 CREATE TABLE IF NOT EXISTS modules (

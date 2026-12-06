@@ -25,6 +25,9 @@ type Config struct {
 	// FailSwitch, if set, adds a route that makes the next call to the AI
 	// model fail. It is for the demo only.
 	FailSwitch *coach.Switch
+	// Now tells the time. The pace of a learner is counted from today. If
+	// it is nil, the clock of the computer is used; a test sets a fixed day.
+	Now func() time.Time
 }
 
 // API holds what the handlers need. Make one with New.
@@ -36,6 +39,7 @@ type API struct {
 	log        *slog.Logger
 	failSwitch *coach.Switch
 	stages     map[int]string // stage number to stage name
+	now        func() time.Time
 }
 
 // New returns the API for the parts in cfg.
@@ -44,7 +48,12 @@ func New(cfg Config) *API {
 	for _, s := range cfg.Catalog.Stages() {
 		stages[s.Number] = s.Name
 	}
+	now := cfg.Now
+	if now == nil {
+		now = time.Now
+	}
 	return &API{
+		now:        now,
 		graph:      cfg.Graph,
 		catalog:    cfg.Catalog,
 		service:    cfg.Service,
@@ -70,6 +79,7 @@ func (a *API) Handler() http.Handler {
 	// The skill graph and the catalog: the same for everyone.
 	route("GET /api/skills", a.listSkills)
 	route("GET /api/goal-templates", a.listGoalTemplates)
+	route("POST /api/goal-templates/compare", a.compareGoals)
 
 	// Skill profile and gap analysis.
 	route("GET /api/users/{user}/profile", a.getProfile)
@@ -85,6 +95,7 @@ func (a *API) Handler() http.Handler {
 	route("PUT /api/users/{user}/path", a.putPath)
 	route("POST /api/users/{user}/path/modules", a.addModule)
 	route("DELETE /api/users/{user}/path/modules/{skill}", a.removeModule)
+	route("PUT /api/users/{user}/path/pace", a.setPace)
 
 	// Progress on one module.
 	route("GET /api/users/{user}/path/modules/{skill}", a.getModule)

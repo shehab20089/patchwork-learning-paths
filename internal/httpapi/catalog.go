@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/shehab20089/patchwork-learning-paths/internal/catalog"
+	"github.com/shehab20089/patchwork-learning-paths/internal/learning"
 	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
 )
 
@@ -82,4 +83,39 @@ func (a *API) listGoalTemplates(w http.ResponseWriter, _ *http.Request) error {
 		}
 	})
 	return writeJSON(w, http.StatusOK, map[string]any{"goalTemplates": templates})
+}
+
+// goalFitJSON says how far one ready-made goal is from a set of skills.
+type goalFitJSON struct {
+	Template string `json:"template"` // the id of the goal template
+	// Hours is the estimate for the skills that are missing for the goal.
+	Hours int `json:"hours"`
+	// Missing counts the skills to learn, with the ones they build on. Have
+	// counts the skills of the goal that are already covered.
+	Missing int `json:"missing"`
+	Have    int `json:"have"`
+	// Closest is true for the goal with the fewest hours among the goals of
+	// its kind.
+	Closest bool `json:"closest"`
+}
+
+// compareGoals answers POST /api/goal-templates/compare. The body lists the
+// skills a learner has, {"skillIds": [1, 2]}, and the answer says how far
+// each ready-made goal is for them. It is a POST because the skills of a
+// learner go in the body, as in the other calls that take a draft.
+func (a *API) compareGoals(w http.ResponseWriter, r *http.Request) error {
+	req, err := decode[struct {
+		SkillIDs []skillgraph.ID `json:"skillIds"`
+	}](w, r)
+	if err != nil {
+		return err
+	}
+	fits, err := a.service.CompareGoals(req.SkillIDs)
+	if err != nil {
+		return err
+	}
+	goals := mapSlice(fits, func(f learning.GoalFit) goalFitJSON {
+		return goalFitJSON{Template: f.Goal.ID, Hours: f.Hours, Missing: f.Missing, Have: f.Have, Closest: f.Closest}
+	})
+	return writeJSON(w, http.StatusOK, map[string]any{"goals": goals})
 }

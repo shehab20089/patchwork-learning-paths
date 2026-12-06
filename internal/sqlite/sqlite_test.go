@@ -2,6 +2,7 @@ package sqlite_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"os"
 	"path/filepath"
@@ -61,6 +62,7 @@ func sample() learning.Learner {
 			{Skill: 9, Status: learning.StatusNotStarted, Source: learning.SourceAdded, Aside: learning.AsideByYou},
 			{Skill: 4, Status: learning.StatusInProgress, Source: learning.SourceCoach, Ticked: []int{1}, Aside: learning.AsideByGoal},
 		}},
+		HoursPerWeek: 6,
 	}
 }
 
@@ -100,7 +102,8 @@ func wantLearner(t *testing.T, got, want learning.Learner) {
 		got.Profile.Goal.Title == want.Profile.Goal.Title &&
 		got.Profile.Goal.Template == want.Profile.Goal.Template &&
 		slices.Equal(got.Profile.Goal.Skills, want.Profile.Goal.Skills) &&
-		slices.EqualFunc(got.Path.Modules, want.Path.Modules, sameModule)
+		slices.EqualFunc(got.Path.Modules, want.Path.Modules, sameModule) &&
+		got.HoursPerWeek == want.HoursPerWeek
 	if !same {
 		t.Errorf("learner:\n got  %+v\n want %+v", got, want)
 	}
@@ -199,6 +202,51 @@ func TestDataSurvivesARestart(t *testing.T) {
 
 	second := open(t, path)
 	wantLearner(t, get(t, second, "demo"), sample())
+}
+
+// TestThePaceIsSavedChangedAndTakenAway follows the hours a week of one
+// learner. A learner without a pace has no row in the paces table.
+func TestThePaceIsSavedChangedAndTakenAway(t *testing.T) {
+	store := newStore(t)
+	l := sample()
+	for _, hours := range []int{6, 12, 0, 80, 0} {
+		l.HoursPerWeek = hours
+		put(t, store, "demo", l)
+		wantLearner(t, get(t, store, "demo"), l)
+	}
+}
+
+// TestAnOlderFileGetsThePaceTable opens a database file from before the pace
+// existed: it has no paces table. Opening it adds the table and keeps what
+// was saved.
+func TestAnOlderFileGetsThePaceTable(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "old.db")
+	old := sample()
+	old.HoursPerWeek = 0
+
+	first := open(t, path)
+	put(t, first, "demo", old)
+	if err := first.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+
+	// Make the file look like an older one.
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatalf("open the file: %v", err)
+	}
+	if _, err := db.Exec("DROP TABLE paces"); err != nil {
+		t.Fatalf("drop the paces table: %v", err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatalf("close the file: %v", err)
+	}
+
+	second := open(t, path)
+	wantLearner(t, get(t, second, "demo"), old)
+	old.HoursPerWeek = 6
+	put(t, second, "demo", old)
+	wantLearner(t, get(t, second, "demo"), old)
 }
 
 func TestOpenFailsWhenTheFolderIsMissing(t *testing.T) {

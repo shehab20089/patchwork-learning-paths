@@ -46,7 +46,6 @@ The first command should list the commits for that decision. The second should s
 The ids follow the order in which the entries were written. D4 and D6 to D9 were decided earlier than their place in the list: the **When** field says on which day.
 
 ### D1. Build the backend in Go
-
 - **When:** day 1
 - **Area:** architecture
 - **Context:** my home stack is front-end (React and TypeScript). The stacks open to me were Java, Kotlin and Go. I had not built a backend in any of them, and I had under five days.
@@ -58,7 +57,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Looking back:** Go was learnable in the time: the whole service was built on day 2, after one day of planning. The language was not the hard part. Backend habits were. The review (see "Anything else") found things a front-end developer does not think about: any other website open in the same browser could call my API, a `null` body was saved as an empty profile, and a read waited for a write lock. Each fix was short, and two were one call into the standard library. Next time I ask for such a review right after the first working version.
 
 ### D2. Group the Go code by job, and use the standard-library router
-
 - **When:** day 2
 - **Area:** architecture
 - **Context:** I needed a structure that Go developers call normal, and that I could follow coming from React projects grouped by feature.
@@ -70,7 +68,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Looking back:** it held. The rules still import only the skill graph and the catalog, so their tests run with no server, no database and no model. The trade-off was real: one small behaviour often meant edits in two packages. "One of these first" needed the catalog loader and the path rules, and declined suggestions needed the rules and the HTTP layer.
 
 ### D3. Write a small catalog by hand for what the skill graph lacks
-
 - **When:** day 2
 - **Area:** data
 - **Context:** the given skill graph has only an id, a name and a parent for each skill. A learning path also needs an order, stages, what to learn, and a way to tell that a step is done.
@@ -82,7 +79,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Looking back:** the hours came late. The README of the kit does not ask how long a path takes, but the challenge page does ("the steps to get there, and how long they'll take"). I only saw it on day 2, when I had the agent read the challenge page and the organizers' answers again and compare them with what we had built. Because the content was already a file written by hand, the fix was small: one number per module, added up in Go, with no AI. Next time I compare the build with every source of the requirements on day 1.
 
 ### D4. Progress belongs to each module, and the order is advice
-
 - **When:** day 2
 - **Area:** rules
 - **Context:** the first designs had one page each for profile, gaps, path and progress, and one "current step". I study several things at once, and progress on a page of its own made no sense to me.
@@ -94,7 +90,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Looking back:** the model held. The weak spot was the advice: the catalog said that REST API comes after every language, so in a path with Go and Python it waited for both. The review found it. The catalog now has "one of these first" links, where one finished alternative is enough. Wrong advice is worse than none, so next time I test the order with a path that holds more skills than its goal needs.
 
 ### D5. A profile change re-pieces the path, with a preview first
-
 - **When:** day 2
 - **Area:** rules
 - **Context:** the brief asks what happens if the path changes. A learner can change the goal, learn a skill somewhere else, or remove a module.
@@ -106,7 +101,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Looking back:** "the learner's choices win" was the right rule, but I had not listed every way a learner makes a choice. Bringing back a module that had left the path is one, and the next profile change set that module aside again. On the screen, Save could be pressed while the preview still answered an older version of the form. The review found both, and both have a test now. Next time I list the learner's actions first and write one test for each.
 
 ### D6. React shows the screens, Go owns every rule
-
 - **When:** day 1
 - **Area:** interface
 - **Context:** I am a front-end developer and any interface is allowed, but the five capabilities must live in the assigned stack.
@@ -118,7 +112,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Looking back:** the split held. Every finding of the review on the screens was about a button or about timing, and none was a rule that had moved into the browser. The cost is the one named above: Node is needed once to build the screens. Without it the API still runs, and the start page says what is missing.
 
 ### D7. The "Patchwork" design: the path is a quilt of modules
-
 - **When:** day 2
 - **Area:** interface
 - **Context:** I had the agent explore several design concepts in separate sessions and then rank them.
@@ -130,7 +123,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Looking back:** the picture works, the words did not. I had to look up the word "quilt" myself, so on day 2 the text of the screens changed to plain words (path, module, check). The look stayed.
 
 ### D8. The AI coach sits on top of the rules and has a rule-based fallback
-
 - **When:** day 2
 - **Area:** agent feature
 - **Context:** the agent feature is scored, including when an LLM call fails. A judge may run the service with no key at all.
@@ -142,7 +134,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Looking back:** the fallback paid off during the build: the agent tested the screens on a server with no key, and every one of them worked. What I underestimated is how much checking the code around a model needs. The review still found an answer that was accepted with text after its JSON, an error log that could repeat what the provider wrote, and a coach with nothing left to suggest after 12 refusals although more skills were there.
 
 ### D9. SQLite in one file for storage
-
 - **When:** day 2
 - **Area:** data
 - **Context:** a judge must be able to run the service locally with little effort, and the data per learner is small.
@@ -154,7 +145,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Looking back:** for a judge it held: one command, no Docker, no password. The mistake was a setting. To keep two saves apart, every transaction took the write lock as it began, so a plain read waited for a save in progress. The review found it, and reads now run in read-only transactions. The larger extensions (MCP, RAG) are not built, so whether SQLite holds for them is still open.
 
 ### D10. The screens use the React structure I know
-
 - **When:** day 2
 - **Area:** interface
 - **Context:** the screens are not the scored stack, but they must not hide rules, and I must be able to change them fast before the video.
@@ -166,7 +156,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Looking back:** it kept the fixes small. Most findings of the review on the screens were in one hook, one store or one pure function, and the tests sit next to them (82 tests in 15 files). The cost is the number of files: 146 under `web/src` for an app with two pages in its navigation.
 
 ### D11. Extension: the coach finds learning resources with a web search, and cannot make up a link
-
 - **When:** day 2
 - **Area:** extension (agent feature)
 - **Context:** the five capabilities ask for a path and for progress, not for teaching. A module said what to learn, but not where. I asked whether the app could find resources.
@@ -178,7 +167,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Looking back:** the design held: a link on the screen is always one that a search returned, and the wait of 6 to 13 seconds is the price. One sentence of this entry was wrong. It said the search gets names of skills only, but it also gets the topics of the module from my catalog. The review found it. Nothing the learner typed is sent, which was the point, and the entry and the README now say what really happens. Next time I check a privacy claim against the code before I write it down.
 
 ### D12. A finished path gets its own screen
-
 - **When:** day 2
 - **Area:** interface
 - **Context:** finishing the last module only changed one line of text, and My path then showed a "Next up" list with nothing in it. I asked for a screen that shows the whole result.
@@ -188,6 +176,17 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Agent's role:** I raised it as an idea. The agent had a separate design session draw it, showed me the pictures, and built it only after I said yes. Its browser test found two flaws that it fixed: the page stayed scrolled down after the moment, and a stage with two lines of squares lost its striped filling.
 - **Commits:** `a177e61`, `f8ecc83`
 - **Looking back:** one label on this screen was not true. It said "Skills you started with", but Go stores the profile as it is now, not as it was on the first day, so a skill added later counted as a starting skill. The review found it. I changed the words to "Skills in your profile" and did not add storage for the first-day profile. A text on the screen is a claim too, and next time I check it against what the service stores.
+
+### D13. Extensions: a weekly pace and a comparison of goals, as rules with no AI
+- **When:** day 3
+- **Area:** extension (rules)
+- **Context:** the five capabilities were built and tested. Extensions give no points and only break a tie, so I asked the agent for ideas that fit the product and are not overkill.
+- **Options considered:** a weekly pace ("I can study 6 hours a week"); a comparison of the ready-made goals; a file of the path to download; a link as proof on a check; a coach that reads the experience text; the larger ones I planned on day 2 (a chat that acts on the path, an MCP server, RAG).
+- **Choice:** the first two. Pace: the learner gives whole hours a week, from 1 to 80. Go answers how many weeks the rest of the path takes, rounded up, and the day they end. It is worked out again on every read, so a ticked check moves the day. Comparison: Go runs the gap analysis against all 8 ready-made goals for the skills in the form, and marks the goal with the fewest hours of each kind.
+- **Why:** both answer a question a learner has ("when am I done?", "which goal is nearest?") with numbers the service already holds: the hours and the gap. So they are small, need no key, and cannot fail the way a model call can. Trade-offs: the day is only as good as the rough hours; the comparison counts which skills you have, not how well you know them (the same rule as the gap); and one more table in the database.
+- **Agent's role:** the agent listed five ideas and recommended these two, and I told it to build them. It kept the rules free of the clock: the HTTP layer passes the day in, so a test can stop it on one day. The pace has its own table, so a database file from before opens without a migration, and a test opens such a file. It checked its tests by breaking three rules on purpose: each time a test failed. When it began to plan the screens itself, I stopped it: the design session that drew the other screens designs these two first, and the agent builds what comes back.
+- **Commits:** added with the next commit
+- **Looking back:** to be written when the screens are built.
 
 ## Anything else
 

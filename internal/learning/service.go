@@ -92,6 +92,12 @@ func (s *Service) GapFor(p Profile) (Gap, error) {
 	return s.planner.Gap(p), nil
 }
 
+// CompareGoals says how far each ready-made goal of the catalog is for a
+// learner with the given skills. It reads and saves nothing.
+func (s *Service) CompareGoals(skills []skillgraph.ID) ([]GoalFit, error) {
+	return s.planner.CompareGoals(skills)
+}
+
 // CreatePath makes the user's path hold exactly the given skills.
 func (s *Service) CreatePath(ctx context.Context, user string, skills []skillgraph.ID) (PathView, error) {
 	return s.changePath(ctx, user, func(l *Learner) error {
@@ -105,7 +111,16 @@ func (s *Service) Path(ctx context.Context, user string) (PathView, error) {
 	if err != nil {
 		return PathView{}, err
 	}
-	return s.planner.View(l.Path), nil
+	return s.view(l), nil
+}
+
+// SetPace saves how many hours a week the user plans to study, and returns
+// the path, which then says how long the rest of it takes. Zero takes the
+// pace away.
+func (s *Service) SetPace(ctx context.Context, user string, hoursPerWeek int) (PathView, error) {
+	return s.changePath(ctx, user, func(l *Learner) error {
+		return l.SetPace(hoursPerWeek)
+	})
 }
 
 // Ideas lists skills that could be added to the user's path, best first.
@@ -174,10 +189,17 @@ func (s *Service) changePath(ctx context.Context, user string, change func(*Lear
 		if err := change(l); err != nil {
 			return err
 		}
-		view = s.planner.View(l.Path)
+		view = s.view(*l)
 		return nil
 	})
 	return view, err
+}
+
+// view works out the path of a learner for showing it, with their pace.
+func (s *Service) view(l Learner) PathView {
+	view := s.planner.View(l.Path)
+	view.HoursPerWeek = l.HoursPerWeek
+	return view
 }
 
 // changeModule saves one change to a module and returns the module.

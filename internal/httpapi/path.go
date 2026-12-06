@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/shehab20089/patchwork-learning-paths/internal/learning"
 	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
@@ -78,10 +79,23 @@ type pathJSON struct {
 	// HoursTotal and HoursLeft add up the estimates of the modules.
 	HoursTotal int `json:"hoursTotal"`
 	HoursLeft  int `json:"hoursLeft"`
+	// Pace is null when the learner did not say how many hours a week they
+	// study.
+	Pace *paceJSON `json:"pace"`
+}
+
+// paceJSON says how long the rest of the path takes at the learner's pace.
+type paceJSON struct {
+	HoursPerWeek int `json:"hoursPerWeek"`
+	// Weeks is the time for the hours that are left, rounded up to whole
+	// weeks. FinishBy is the day those weeks end, counted from today, as
+	// "2027-01-31".
+	Weeks    int    `json:"weeks"`
+	FinishBy string `json:"finishBy"`
 }
 
 func (a *API) toPath(v learning.PathView) pathJSON {
-	return pathJSON{
+	out := pathJSON{
 		Progress:   toProgress(v.Progress),
 		Modules:    mapSlice(v.Modules, a.toModule),
 		Next:       mapSlice(v.Next, a.toNextStep),
@@ -89,6 +103,14 @@ func (a *API) toPath(v learning.PathView) pathJSON {
 		HoursTotal: v.HoursTotal,
 		HoursLeft:  v.HoursLeft,
 	}
+	if pace, ok := v.Pace(a.now()); ok {
+		out.Pace = &paceJSON{
+			HoursPerWeek: pace.HoursPerWeek,
+			Weeks:        pace.Weeks,
+			FinishBy:     pace.FinishBy.Format(time.DateOnly),
+		}
+	}
+	return out
 }
 
 // moduleDetailJSON is one module with what to learn and its checks. The
@@ -204,6 +226,32 @@ func (a *API) removeModule(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	view, err := a.service.RemoveModule(r.Context(), user, id)
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, http.StatusOK, a.toPath(view))
+}
+
+// setPace answers PUT /api/users/{user}/path/pace. The body says how many
+// hours a week the learner studies: {"hoursPerWeek": 6}. Zero takes the pace
+// away. The answer is the path, which then says how many weeks the rest of
+// it takes and on which day they end.
+func (a *API) setPace(w http.ResponseWriter, r *http.Request) error {
+	user, err := userOf(r)
+	if err != nil {
+		return err
+	}
+	// A pointer tells "hoursPerWeek": 0 from a body without it.
+	req, err := decode[struct {
+		HoursPerWeek *int `json:"hoursPerWeek"`
+	}](w, r)
+	if err != nil {
+		return err
+	}
+	if req.HoursPerWeek == nil {
+		return badRequestf(`the body needs "hoursPerWeek": a whole number`)
+	}
+	view, err := a.service.SetPace(r.Context(), user, *req.HoursPerWeek)
 	if err != nil {
 		return err
 	}

@@ -132,6 +132,12 @@ func read(ctx context.Context, tx *sql.Tx, user string) (learning.Learner, error
 		return learning.Learner{}, err
 	}
 
+	// A learner without a pace has no row, and HoursPerWeek stays 0.
+	err = tx.QueryRowContext(ctx, `SELECT hours_per_week FROM paces WHERE learner_id = ?`, user).Scan(&l.HoursPerWeek)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return learning.Learner{}, err
+	}
+
 	l.Profile.Skills, err = query(ctx, tx,
 		func(rows *sql.Rows) (k learning.KnownSkill, err error) {
 			return k, rows.Scan(&k.Skill, &k.Level, &k.Years)
@@ -225,6 +231,16 @@ func save(ctx context.Context, tx *sql.Tx, user string, l learning.Learner) erro
 		user, l.Profile.Experience, goal.Kind, goal.Title, goal.Template)
 	if err != nil {
 		return err
+	}
+
+	if err := exec(`DELETE FROM paces WHERE learner_id = ?`, user); err != nil {
+		return err
+	}
+	if l.HoursPerWeek > 0 {
+		err := exec(`INSERT INTO paces (learner_id, hours_per_week) VALUES (?, ?)`, user, l.HoursPerWeek)
+		if err != nil {
+			return err
+		}
 	}
 
 	if err := exec(`DELETE FROM known_skills WHERE learner_id = ?`, user); err != nil {

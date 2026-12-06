@@ -49,6 +49,9 @@ func NewPlanner(g *skillgraph.Graph, c *catalog.Catalog) *Planner {
 type Learner struct {
 	Profile Profile
 	Path    Path
+	// HoursPerWeek is how many hours a week the learner plans to study. It
+	// is 0 when they did not say.
+	HoursPerWeek int
 }
 
 // Clone returns a copy that shares no memory with l. A store that keeps

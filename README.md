@@ -132,14 +132,16 @@ Everything is JSON. `{user}` is a short id you pick, for example `demo`: there i
 | `GET /api/health` | says that the server runs, and whether `-demo` is on |
 | `GET /api/skills?q=` | search the skill graph (no `q`: every skill) |
 | `GET /api/goal-templates` | ready-made goals: roles, projects, stacks |
+| `POST /api/goal-templates/compare` | how far each ready-made goal is for the skills in the body `{"skillIds": [1, 2]}`: the `hours` to learn what is missing, how many skills are `missing`, how many of the goal's skills you `have`, and which goal of each kind is the `closest` (the fewest hours); saves nothing |
 | `GET /api/users/{user}/profile` | the saved skill profile |
 | `PUT /api/users/{user}/profile` | save the profile; says what changed in the path, and the `hoursLeft` on it after the change |
 | `POST /api/users/{user}/profile/preview` | what saving this profile would change, and the `hoursLeft` after it; saves nothing |
 | `GET /api/users/{user}/gap` | missing skills for the saved goal, each with its `hours`, and the `hours` of all of them together. With `?skip=12,34` (ids of skills you leave out), `listHours` is the total without those |
 | `POST /api/users/{user}/gap` | missing skills for a profile that is not saved yet |
 | `DELETE /api/users/{user}` | start over: forget the profile, the path and the progress of this user |
-| `GET /api/users/{user}/path` | the path: modules, progress, what comes next, `hoursTotal` and `hoursLeft`, and `done` (true when every module is done). Each module has its `hours` and `hoursLeft` |
+| `GET /api/users/{user}/path` | the path: modules, progress, what comes next, `hoursTotal` and `hoursLeft`, and `done` (true when every module is done). Each module has its `hours` and `hoursLeft`. `pace` is `null`, or your hours a week with the `weeks` the rest of the path takes (rounded up) and the day they end (`finishBy`, counted from today) |
 | `PUT /api/users/{user}/path` | make the path from a list of skills |
+| `PUT /api/users/{user}/path/pace` | say how many hours a week you study: `{"hoursPerWeek": 6}`, a whole number from 1 to 80, or 0 to take the pace away; answers with the path |
 | `POST /api/users/{user}/path/modules` | add a module |
 | `DELETE /api/users/{user}/path/modules/{skill}` | remove a module (its ticks are kept) |
 | `GET /api/users/{user}/path/modules/{skill}` | one module: what to learn and its checks |

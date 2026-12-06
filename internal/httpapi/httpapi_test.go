@@ -35,10 +35,11 @@ type server struct {
 // setup says what a test server is built from. The zero value is a server
 // with a new SQLite file, no log and the AI switched off.
 type setup struct {
-	store learning.Store // nil: a SQLite file in a temporary folder
-	log   *slog.Logger   // nil: log nothing
-	model coach.Model    // nil: the AI is off
-	demo  bool           // add the route that makes the next AI call fail
+	store learning.Store   // nil: a SQLite file in a temporary folder
+	log   *slog.Logger     // nil: log nothing
+	model coach.Model      // nil: the AI is off
+	demo  bool             // add the route that makes the next AI call fail
+	now   func() time.Time // nil: the real clock
 }
 
 func newServer(t *testing.T) server {
@@ -73,6 +74,7 @@ func newServerWith(t *testing.T, s setup) server {
 		Catalog: c,
 		Service: learning.NewService(learning.NewPlanner(g, c), s.store),
 		Log:     s.log,
+		Now:     s.now,
 	}
 	model := s.model
 	if s.demo {
@@ -183,6 +185,11 @@ type (
 		Module  module
 		Because string
 	}
+	pace struct {
+		HoursPerWeek int
+		Weeks        int
+		FinishBy     string
+	}
 	path struct {
 		Progress   progress
 		HoursTotal int
@@ -190,6 +197,7 @@ type (
 		Modules    []module
 		Next       []nextStep
 		Done       bool
+		Pace       *pace // nil when the learner set no pace
 	}
 	moduleDetail struct {
 		module
