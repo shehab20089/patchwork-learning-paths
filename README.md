@@ -43,23 +43,23 @@ All five work end to end, on screen and over the API.
 ```mermaid
 flowchart LR
     browser["Browser<br/>React screens"]
+    claude["Claude"]
     subgraph server["Go server, one address"]
-        webui["webui<br/>serves the built screens"]
         api["httpapi<br/>routes, JSON in and out"]
-        rules["learning<br/>the rules"]
+        webui["webui<br/>serves the built screens"]
         coach["coach<br/>asks, checks, falls back"]
+        rules["learning<br/>the rules"]
         content["skillgraph and catalog<br/>skills.json, module content"]
         db[("sqlite<br/>patchwork.db")]
     end
-    claude["Claude"]
 
-    browser --> webui
     browser -->|"/api"| api
-    api --> rules
+    browser --> webui
     api --> coach
+    api --> rules
+    coach -->|"with a time limit"| claude
     rules --> content
     rules --> db
-    coach -->|"time limit, answer checked"| claude
 ```
 
 When Claude is switched off, has no key, is too slow, not reachable or wrong, `coach` answers from rules instead and says so.
