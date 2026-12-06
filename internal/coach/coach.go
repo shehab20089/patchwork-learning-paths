@@ -1,7 +1,8 @@
 // Package coach is the AI coach. It asks a language model for the help the
 // rules cannot give: an explanation of a module in terms of what the learner
-// already knows, a personal reason for one idea to add to the path, and pages
-// on the web to learn a module from.
+// already knows, a personal reason for one idea to add to the path, pages on
+// the web to learn a module from, and the skills that a text of the learner
+// shows they have.
 //
 // The coach decides nothing. Package learning says what is in a path and
 // what may be added. Every model call has a time limit and its answer is

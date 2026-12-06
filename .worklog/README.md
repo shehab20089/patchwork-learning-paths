@@ -39,7 +39,7 @@ The first command should list the commits for that decision. The second should s
 | Interface (API, CLI, UI, other) | JSON API, with React screens on top. The Go server serves both |
 | Coding agent(s) and model(s) | Claude Code with Claude Sonnet 5.5 and Claude Fable 5.2. Codex for one review of the code (see "Anything else") |
 | LLM used in the agent feature | Claude through the official Go SDK. The model is a setting: `claude-opus-5-5` unless changed |
-| Extensions built, if any | The coach finds pages on the web to learn a module from (D11); a weekly pace, a comparison of the ready-made goals, the path as a file to download and a link as proof on a check, all rules with no AI (D13) |
+| Extensions built, if any | The coach finds pages on the web to learn a module from (D11); a weekly pace, a comparison of the ready-made goals, the path as a file to download and a link as proof on a check, all rules with no AI (D13); the coach reads the background text and finds the skills in it (D14) |
 
 ## Decisions
 
@@ -55,7 +55,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Agent's role:** I asked the agent to compare the three stacks for my case. It recommended Go, and I agreed after reading the trade-offs. The agent guide (`AGENTS.md`) now has a rule against TypeScript habits in Go.
 - **Commits:** `e1bac00`
 - **Looking back:** Go was learnable in the time: the whole service was built on day 2, after one day of planning. The language was not the hard part. Backend habits were. The review (see "Anything else") found things a front-end developer does not think about: any other website open in the same browser could call my API, a `null` body was saved as an empty profile, and a read waited for a write lock. Each fix was short, and two were one call into the standard library. Next time I ask for such a review right after the first working version.
-
 ### D2. Group the Go code by job, and use the standard-library router
 - **When:** day 2
 - **Area:** architecture
@@ -66,7 +65,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Agent's role:** I asked the agent to research layouts that are popular in Go and to recommend one. Its first explanations were too abstract for me, so I made it explain again with pictures and a walk-through until I could follow one request from start to end. Then I challenged it: my React code is grouped by feature, so why not here? It compared both, and I decided to keep packages by job.
 - **Commits:** `e1bac00`, `f091f69`, `60010bd`, `eadaab4`
 - **Looking back:** it held. The rules still import only the skill graph and the catalog, so their tests run with no server, no database and no model. The trade-off was real: one small behaviour often meant edits in two packages. "One of these first" needed the catalog loader and the path rules, and declined suggestions needed the rules and the HTTP layer.
-
 ### D3. Write a small catalog by hand for what the skill graph lacks
 - **When:** day 2
 - **Area:** data
@@ -77,7 +75,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Agent's role:** the agent proposed the file format and drafted the entries. The checks sit on each module because I had told it earlier that progress belongs to the module, not to a page of its own. The loader checks every name against the graph and refuses loops in the order, so a typo fails the tests.
 - **Commits:** `06a966e`, `8598129`, `f9a6c40`, `eadaab4`
 - **Looking back:** the hours came late. The README of the kit does not ask how long a path takes, but the challenge page does ("the steps to get there, and how long they'll take"). I only saw it on day 2, when I had the agent read the challenge page and the organizers' answers again and compare them with what we had built. Because the content was already a file written by hand, the fix was small: one number per module, added up in Go, with no AI. Next time I compare the build with every source of the requirements on day 1.
-
 ### D4. Progress belongs to each module, and the order is advice
 - **When:** day 2
 - **Area:** rules
@@ -88,7 +85,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Agent's role:** the agent's first designs all used the four requirements as navigation pages. I rejected that and described the model I wanted. The agent repeated it back and I confirmed it. Here it turned the model into rules and tests, with one test that walks through the whole demo story.
 - **Commits:** `142fa56`, `eadaab4`
 - **Looking back:** the model held. The weak spot was the advice: the catalog said that REST API comes after every language, so in a path with Go and Python it waited for both. The review found it. The catalog now has "one of these first" links, where one finished alternative is enough. Wrong advice is worse than none, so next time I test the order with a path that holds more skills than its goal needs.
-
 ### D5. A profile change re-pieces the path, with a preview first
 - **When:** day 2
 - **Area:** rules
@@ -99,7 +95,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Agent's role:** "finished blocks stay" and "preview first" come from the design I chose. The agent filled in the edge cases, for example that a module removed by hand stays out even when a new goal needs it.
 - **Commits:** `142fa56`, `eadaab4`, `f8ecc83`
 - **Looking back:** "the learner's choices win" was the right rule, but I had not listed every way a learner makes a choice. Bringing back a module that had left the path is one, and the next profile change set that module aside again. On the screen, Save could be pressed while the preview still answered an older version of the form. The review found both, and both have a test now. Next time I list the learner's actions first and write one test for each.
-
 ### D6. React shows the screens, Go owns every rule
 - **When:** day 1
 - **Area:** interface
@@ -110,7 +105,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Agent's role:** the agent first advised plain pages made by the server, without React. I showed it the organizer's answer and overruled it.
 - **Commits:** `00c7351`, `a22c7c0`
 - **Looking back:** the split held. Every finding of the review on the screens was about a button or about timing, and none was a rule that had moved into the browser. The cost is the one named above: Node is needed once to build the screens. Without it the API still runs, and the start page says what is missing.
-
 ### D7. The "Patchwork" design: the path is a quilt of modules
 - **When:** day 2
 - **Area:** interface
@@ -121,7 +115,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Agent's role:** the agent ranked another concept first. I chose this one, and noted two weak points to fix while building: "later" blocks are too faint, and the order is hard to see. Both are fixed in the build: stronger outlines, a number on every block and a "Next up" list.
 - **Commits:** `a22c7c0`, `32faee2`, `f9a6c40`
 - **Looking back:** the picture works, the words did not. I had to look up the word "quilt" myself, so on day 2 the text of the screens changed to plain words (path, module, check). The look stayed.
-
 ### D8. The AI coach sits on top of the rules and has a rule-based fallback
 - **When:** day 2
 - **Area:** agent feature
@@ -132,7 +125,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Agent's role:** the agent proposed this split in the plan and I accepted it. While building, it read the source of the Claude SDK instead of guessing its calls, and a test against a local stand-in for the Claude API caught one wrong guess (which header carries the key). The agent never gets the key: I paste it into my own terminal, and the agent then tests the running service. The first such test showed one explanation in four thrown away for being too long. Now the prompt states a length for each part, and a second attempt is told what was wrong with the first. The SDK keeps its "no credentials" error type internal, so the agent matches its text, and a test fails if that text changes. A chat that can act on the path may follow as an extension, on the same checked actions.
 - **Commits:** `4fbe3be`, `f712af7`, `b83f7d0`, `0103ac8`, `ba140f5`, `eadaab4`
 - **Looking back:** the fallback paid off during the build: the agent tested the screens on a server with no key, and every one of them worked. What I underestimated is how much checking the code around a model needs. The review still found an answer that was accepted with text after its JSON, an error log that could repeat what the provider wrote, and a coach with nothing left to suggest after 12 refusals although more skills were there.
-
 ### D9. SQLite in one file for storage
 - **When:** day 2
 - **Area:** data
@@ -143,7 +135,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Agent's role:** the agent picked SQLite. I stopped it before it built the storage and asked why not SQL Server or MySQL, and whether SQLite would hold for the extensions I plan (MCP, RAG, a chat that acts on the path). It compared them and I agreed.
 - **Commits:** `a1d36fb`, `eadaab4`
 - **Looking back:** for a judge it held: one command, no Docker, no password. The mistake was a setting. To keep two saves apart, every transaction took the write lock as it began, so a plain read waited for a save in progress. The review found it, and reads now run in read-only transactions. The larger extensions (MCP, RAG) are not built, so whether SQLite holds for them is still open.
-
 ### D10. The screens use the React structure I know
 - **When:** day 2
 - **Area:** interface
@@ -154,7 +145,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Agent's role:** I told the agent to follow my React conventions, which I keep as an agent skill. It wrote every file by hand and did not run or copy the generator script of that skill, because of the rule about earlier own code. It kept the texts in English only, all in one translation file.
 - **Commits:** `a22c7c0`
 - **Looking back:** it kept the fixes small. Most findings of the review on the screens were in one hook, one store or one pure function, and the tests sit next to them (82 tests in 15 files). The cost is the number of files: 146 under `web/src` for an app with two pages in its navigation.
-
 ### D11. Extension: the coach finds learning resources with a web search, and cannot make up a link
 - **When:** day 2
 - **Area:** extension (agent feature)
@@ -165,7 +155,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Agent's role:** I asked if it would be effective. The agent said yes, named the risk of made-up links and proposed this design. The Claude docs do not say whether a JSON answer works in the same call as a web search (a search always adds citations, and those are refused with JSON answers). So it split the search and the pick into two calls instead of guessing. It tested through my running server, where I hold the key: 12 runs, 11 with AI, and one that hit the time limit and fell back as designed. The live runs showed two flaws that it fixed: a reason named a check by its number, and the search did not know my goal, so for PostgreSQL it found Node.js pages instead of Go ones. The button of day 3 was my idea. The agent said it fits the links but not the other two answers (a suggestion already has "Not now"), and built it. It tested the Go rule with a stand-in model and the screen with stand-in answers. Then I restarted my server and it ran three searches in a row for one module: about 7 seconds each, nine links, none twice, and the later ones were courses, videos and exercises.
 - **Commits:** `742b16d`, `3f4d611`
 - **Looking back:** the design held: a link on the screen is always one that a search returned, and the wait of 6 to 13 seconds is the price. One sentence of this entry was wrong. It said the search gets names of skills only, but it also gets the topics of the module from my catalog. The review found it. Nothing the learner typed is sent, which was the point, and the entry and the README now say what really happens. Next time I check a privacy claim against the code before I write it down.
-
 ### D12. A finished path gets its own screen
 - **When:** day 2
 - **Area:** interface
@@ -176,7 +165,6 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Agent's role:** I raised it as an idea. The agent had a separate design session draw it, showed me the pictures, and built it only after I said yes. Its browser test found two flaws that it fixed: the page stayed scrolled down after the moment, and a stage with two lines of squares lost its striped filling.
 - **Commits:** `a177e61`, `f8ecc83`
 - **Looking back:** one label on this screen was not true. It said "Skills you started with", but Go stores the profile as it is now, not as it was on the first day, so a skill added later counted as a starting skill. The review found it. I changed the words to "Skills in your profile" and did not add storage for the first-day profile. A text on the screen is a claim too, and next time I check it against what the service stores.
-
 ### D13. Extensions as rules with no AI: a weekly pace, a comparison of goals, a file to download, a link as proof
 - **When:** day 3, and day 4 for the file and the link
 - **Area:** extension (rules)
@@ -187,6 +175,16 @@ The ids follow the order in which the entries were written. D4 and D6 to D9 were
 - **Agent's role:** the agent listed five ideas and recommended these two, and I told it to build them. It kept the rules free of the clock: the HTTP layer passes the day in, so a test can stop it on one day. The pace has its own table, so a database file from before opens without a migration, and a test opens such a file. It checked its tests by breaking three rules on purpose: each time a test failed. When it began to plan the screens itself, I stopped it: the design session that drew the other screens designs these two first, and the agent builds what comes back. On day 4 I told it to build the next two, again from notes of the design session. A test with a stand-in model shows that a link never reaches a prompt, and the agent checked that test by putting a link into a prompt on purpose: the test failed.
 - **Commits:** `f41cf87`, `9cec63d`, `e6cb0c7`, `4c35c6e`
 - **Looking back:** the design came back with a rule I had not thought of: the further away the last day is, the less exact the screen says it ("13 December", "May 2027", "2030"), so rough hours do not read like a promise. The agent built both screens from the design notes in one pass. Its test in the browser found one gap in the notes: after a failed load, "Try again" showed the old numbers for a moment. It now shows the loading bars. The hours on a goal leave out ticked checks, so Profile can say 176 hours where My path says 126. A line above the goals says so. On day 4 the notes for the file and the link were again enough to build both in one pass. The test in the browser found what a picture cannot show: Escape in the link form closed the whole module window, because the window hears the key before the form does. Now one press closes one thing.
+### D14. Extension: the coach reads the background text and finds the skills in it
+- **When:** day 4
+- **Area:** extension (agent feature)
+- **Context:** a learner fills the skill profile by picking skills one by one from a list of 100. Many people already have a text about themselves, such as a CV or a cover letter. The profile has a box for a text like that, and it did nothing for the list of skills.
+- **Options considered:** leave it, since the picker works; find skill names in the text with rules only; upload a CV file and read it; let Claude read the text of the box and suggest skills, which the learner then picks.
+- **Choice:** the last, with the second as its fallback. The learner presses "Find skills in my text". Claude gets the text and the names of the skill list, and answers per find with the number of a skill, one of three levels, a number of years and a quote. Go checks every find: the skill is in the list and there only once, the level and the years fit a profile, and the quote stands in the text. Go then cuts the quote out of the learner's own text, so no sentence of the model reaches the screen. The answer has at most 12 finds, in the order of the text, without the skills already listed. Nothing is added by itself: the learner ticks the finds that fit. On failure the same call answers with the skill names that stand in the text as whole words, with no level and no quote.
+- **Why:** reading free text is what a model is good at and rules are not: it knows that "Postgres" is PostgreSQL, and it can tell "I wrote Go" from "I want to learn Go". The fallback is a natural one here, because names in a text can be found by rules, only less well. Trade-offs: the text goes to the model, so the screen says so before the press and sends nothing while the learner types; the level and the years are a guess, and the screen calls them that; the rules find "ReactJS" but not "React", because they take no plain word for a skill ("next" and "express" are English words too). No file upload: a pasted text does the same job with no file handling.
+- **Agent's role:** this idea was on the agent's list of day 3 (see D13). I told it to build it and to handle its failure well. The design session had already drawn it with its failure states, so the agent built from those notes. That the model only points at a place in the text, and Go cuts the words out, was the agent's proposal. Its tests with a stand-in model cover every reason for the fallback and every check, and one test reads the log to show that neither the learner's words nor the model's get into it. It tried every state of the screen on a server with no key. A run with the real model through my server is still to do as this entry is written.
+- **Commits:** see the next commit of this file
+- **Looking back:** written before the first run with the real model, so this is what I expect to watch: one quote that is not in the text throws away the whole answer of the model, with its good finds. I kept that, because the other coach answers work the same way and the second attempt is told which find to fix.
 
 ## Anything else
 

@@ -110,6 +110,7 @@ func (a *API) Handler() http.Handler {
 	route("POST /api/users/{user}/path/modules/{skill}/explain", a.explainModule)
 	route("POST /api/users/{user}/path/modules/{skill}/resources", a.findResources)
 	route("POST /api/users/{user}/coach/suggestion", a.suggest)
+	route("POST /api/users/{user}/coach/skills-from-text", a.skillsFromText)
 	if a.failSwitch != nil {
 		route("POST /api/debug/coach/fail-next", a.failNext)
 	}

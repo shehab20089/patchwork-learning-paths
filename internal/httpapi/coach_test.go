@@ -16,7 +16,8 @@ import (
 
 // fakeModel stands in for the AI model. It explains every module the same
 // way, for a suggestion it picks the last skill it is offered, and its web
-// search always finds the same two pages, of which it picks the second.
+// search always finds the same two pages, of which it picks the second. In
+// every text of a learner it finds Docker and Python, in that order.
 type fakeModel struct {
 	picked   skillgraph.ID // the last skill it suggested
 	prompts  []string
@@ -35,6 +36,15 @@ func (m *fakeModel) Search(_ context.Context, q coach.Question) ([]coach.Page, e
 
 func (m *fakeModel) Ask(_ context.Context, q coach.Question) (string, error) {
 	m.prompts = append(m.prompts, q.Prompt)
+	if strings.Contains(q.Prompt, "The skill list") {
+		number := func(name string) string {
+			return regexp.MustCompile(`- number (\d+): ` + name + `\n`).FindStringSubmatch(q.Prompt)[1]
+		}
+		return `{"skills": [
+			{"skillId": ` + number("Docker") + `, "level": "working", "years": 0, "quote": "we ship everything with docker"},
+			{"skillId": ` + number("Python") + `, "level": "strong", "years": 5, "quote": "Python scripts for five years"}
+		]}`, nil
+	}
 	if strings.Contains(q.Prompt, "Pages the search found") {
 		// It picks the last page of the list: the Tour of Go, as long as that
 		// page is not left out.
@@ -86,6 +96,17 @@ type (
 		Source    string
 		Problem   *problem
 		Resources []struct{ Kind, Title, URL, Site, Why string }
+	}
+	foundSkills struct {
+		Source  string
+		Problem *problem
+		Skills  []struct {
+			Skill skill
+			Level *string
+			Years *int
+			Quote string
+		}
+		AlreadyInList int
 	}
 )
 
@@ -363,10 +384,121 @@ func TestCoachWithoutAModel(t *testing.T) {
 		t.Errorf("resources = %+v, want three searches for PostgreSQL", r.Resources)
 	}
 
+	var found foundSkills
+	s.do("POST", user+"/coach/skills-from-text", `{"text": "Three years of Kubernetes and Terraform."}`, http.StatusOK, &found)
+	if found.Source != "rules" || found.Problem == nil || found.Problem.Code != "off" || found.Problem.CanRetry {
+		t.Fatalf("skills from text: source = %q, problem = %+v; want rules and off, without a retry", found.Source, found.Problem)
+	}
+	if len(found.Skills) != 2 || found.Skills[0].Skill.Name != "Kubernetes" || found.Skills[1].Skill.Name != "Terraform" {
+		t.Errorf("skills from text = %+v, want the names in the text: Kubernetes and Terraform", found.Skills)
+	}
+
 	// The demo switch is not there unless the server was started for a demo.
 	var apiErr apiError
 	s.do("POST", "/api/debug/coach/fail-next", "", http.StatusNotFound, &apiErr)
 	if apiErr.Error.Code != "not_found" {
 		t.Errorf("fail-next without the demo setting: code = %q, want not_found", apiErr.Error.Code)
+	}
+}
+
+func TestSkillsFromText(t *testing.T) {
+	model := &fakeModel{}
+	s := newServerWith(t, setup{model: model, demo: true})
+	const (
+		user  = "/api/users/demo"
+		route = user + "/coach/skills-from-text"
+		text  = "I wrote Python scripts for five years.\nAt work we ship everything with Docker."
+	)
+	body := func(text string, have ...skillgraph.ID) string {
+		return fmt.Sprintf(`{"text": %q, "have": %s}`, text, strings.ReplaceAll(fmt.Sprint(have), " ", ","))
+	}
+	// The learner has a saved profile. The call must not read or change it.
+	s.do("PUT", user+"/profile", s.profileBody("go-backend-developer"), http.StatusOK, nil)
+	saved := s.send("GET", user+"/profile", "").Body.String()
+
+	// The model answers. The finds come in the order of the text, each with
+	// the learner's own words as proof.
+	var found foundSkills
+	s.do("POST", route, body(text), http.StatusOK, &found)
+	if found.Source != "ai" || found.Problem != nil || found.AlreadyInList != 0 {
+		t.Fatalf("answer = %+v, want one of the AI with no problem", found)
+	}
+	if len(found.Skills) != 2 || found.Skills[0].Skill.ID != s.id("Python") || found.Skills[1].Skill.Name != "Docker" {
+		t.Fatalf("skills = %+v, want Python and then Docker", found.Skills)
+	}
+	python := found.Skills[0]
+	if python.Level == nil || *python.Level != "strong" || python.Years == nil || *python.Years != 5 {
+		t.Errorf("Python = %+v, want the model's guess: strong and 5 years", python)
+	}
+	if python.Quote != "Python scripts for five years" || found.Skills[1].Quote != "we ship everything with Docker" {
+		t.Errorf("quotes = %q and %q, want the words as the learner wrote them", python.Quote, found.Skills[1].Quote)
+	}
+	// The model got the text and the skill list, and nothing of the profile.
+	prompt := model.prompts[len(model.prompts)-1]
+	if !strings.Contains(prompt, text) || strings.Contains(prompt, "front-end work") || strings.Contains(prompt, "Goal:") {
+		t.Errorf("the prompt must hold the text and nothing of the saved profile:\n%s", prompt)
+	}
+
+	// A skill that is in the list on the screen is left out and counted.
+	found = foundSkills{}
+	s.do("POST", route, body(text, s.id("Python"), s.id("Git")), http.StatusOK, &found)
+	if len(found.Skills) != 1 || found.Skills[0].Skill.Name != "Docker" || found.AlreadyInList != 1 {
+		t.Errorf("with Python in the list: %+v, want Docker only and one already in the list", found)
+	}
+
+	// The model fails: same route, same status, the names the rules find.
+	s.do("POST", "/api/debug/coach/fail-next", "", http.StatusOK, nil)
+	raw := s.send("POST", route, body(text)).Body.String()
+	if !strings.Contains(raw, `"level":null,"years":null,"quote":""`) {
+		t.Errorf("the basic answer = %s, want level and years as null and no quote", raw)
+	}
+	s.do("POST", "/api/debug/coach/fail-next", "", http.StatusOK, nil)
+	found = foundSkills{}
+	s.do("POST", route, body(text), http.StatusOK, &found)
+	if found.Source != "rules" || found.Problem == nil || found.Problem.Code != "unavailable" || !found.Problem.CanRetry {
+		t.Fatalf("after fail-next: source = %q, problem = %+v; want rules, unavailable and a retry", found.Source, found.Problem)
+	}
+	if len(found.Skills) != 2 || found.Skills[0].Skill.Name != "Python" || found.Skills[1].Skill.Name != "Docker" {
+		t.Errorf("the basic answer = %+v, want the names in the text: Python and Docker", found.Skills)
+	}
+
+	// Retry is the same call again.
+	found = foundSkills{}
+	s.do("POST", route, body(text), http.StatusOK, &found)
+	if found.Source != "ai" || found.Problem != nil {
+		t.Errorf("on retry: source = %q, problem = %+v; want ai again", found.Source, found.Problem)
+	}
+
+	// Nothing found is an empty list, never null.
+	s.do("POST", "/api/debug/coach/fail-next", "", http.StatusOK, nil)
+	raw = s.send("POST", route, body("I like long walks and good coffee.")).Body.String()
+	if !strings.Contains(raw, `"skills":[]`) || !strings.Contains(raw, `"alreadyInList":0`) {
+		t.Errorf("nothing found = %s, want an empty list of skills", raw)
+	}
+
+	// A text the coach does not read is refused before the model is asked.
+	asked := len(model.prompts)
+	tests := []struct{ name, body string }{
+		{"no body", ""},
+		{"no text", `{"have": [1]}`},
+		{"a text of the wrong kind", `{"text": 5}`},
+		{"a text that is too short", body("Python and Docker")},
+		{"a text of spaces", body(strings.Repeat(" ", 100))},
+		{"a text that is too long", body(strings.Repeat("Python ", 300))},
+		{"more skills in the list than there are", body(text, make([]skillgraph.ID, 500)...)},
+	}
+	for _, tt := range tests {
+		var apiErr apiError
+		s.do("POST", route, tt.body, http.StatusBadRequest, &apiErr)
+		if apiErr.Error.Code != "bad_request" {
+			t.Errorf("%s: code = %q, want bad_request", tt.name, apiErr.Error.Code)
+		}
+	}
+	if len(model.prompts) != asked {
+		t.Errorf("refused bodies led to %d questions to the model, want none", len(model.prompts)-asked)
+	}
+
+	if now := s.send("GET", user+"/profile", "").Body.String(); now != saved {
+		t.Errorf("the profile changed.\nbefore: %s\nafter:  %s", saved, now)
 	}
 }

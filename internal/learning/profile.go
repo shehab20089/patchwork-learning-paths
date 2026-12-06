@@ -11,9 +11,9 @@ import (
 
 // Limits for what a profile may hold.
 const (
-	maxYears         = 60
+	MaxYears         = 60
 	maxTitleLen      = 120
-	maxExperienceLen = 2000
+	MaxExperienceLen = 2000
 )
 
 // Level says how well someone knows a skill.
@@ -74,8 +74,8 @@ func (pl *Planner) GoalFromTemplate(id string) (Goal, error) {
 // ErrInvalid and names the first problem. A profile without a goal is fine:
 // the learner may not have picked one yet.
 func (pl *Planner) CheckProfile(p Profile) error {
-	if utf8.RuneCountInString(p.Experience) > maxExperienceLen {
-		return invalidf("experience is longer than %d characters", maxExperienceLen)
+	if utf8.RuneCountInString(p.Experience) > MaxExperienceLen {
+		return invalidf("experience is longer than %d characters", MaxExperienceLen)
 	}
 	seen := make(map[skillgraph.ID]bool, len(p.Skills))
 	for _, known := range p.Skills {
@@ -87,8 +87,8 @@ func (pl *Planner) CheckProfile(p Profile) error {
 			return invalidf("%s is listed twice", skill.Name)
 		case !known.Level.Valid():
 			return invalidf("%s has unknown level %q", skill.Name, known.Level)
-		case known.Years < 0 || known.Years > maxYears:
-			return invalidf("%s: years must be between 0 and %d", skill.Name, maxYears)
+		case known.Years < 0 || known.Years > MaxYears:
+			return invalidf("%s: years must be between 0 and %d", skill.Name, MaxYears)
 		}
 		seen[known.Skill] = true
 	}

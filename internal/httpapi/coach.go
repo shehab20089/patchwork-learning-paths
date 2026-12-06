@@ -2,8 +2,11 @@ package httpapi
 
 import (
 	"net/http"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/shehab20089/patchwork-learning-paths/internal/coach"
+	"github.com/shehab20089/patchwork-learning-paths/internal/learning"
 	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
 )
 
@@ -207,6 +210,82 @@ func (a *API) suggest(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	return writeJSON(w, http.StatusOK, out)
+}
+
+// foundSkillsJSON are the skills the coach found in a text of the learner.
+type foundSkillsJSON struct {
+	Source  coach.Source `json:"source"` // "ai" or "rules"
+	Problem *problemJSON `json:"problem"`
+	// Skills are in the order of the text, twelve at most, and none of them
+	// is in "have".
+	Skills []foundSkillJSON `json:"skills"`
+	// AlreadyInList counts the finds left out because they are in "have".
+	AlreadyInList int `json:"alreadyInList"`
+}
+
+type foundSkillJSON struct {
+	Skill skillJSON `json:"skill"`
+	// Level and Years are the guess of the AI. Both are null in an answer of
+	// the rules, which cannot tell them.
+	Level *learning.Level `json:"level"`
+	Years *int            `json:"years"`
+	// Quote is the part of the text that shows the skill. It is "" in an
+	// answer of the rules.
+	Quote string `json:"quote"`
+}
+
+type skillsFromTextRequest struct {
+	// Text is what the learner wrote about their background. A pointer
+	// tells a missing text from an empty one.
+	Text *string `json:"text"`
+	// Have lists the skills in the learner's list on the screen. That list
+	// may not be saved yet, so the profile cannot tell.
+	Have []skillgraph.ID `json:"have"`
+}
+
+// skillsFromText answers POST /api/users/{user}/coach/skills-from-text. The
+// body is {"text": "...", "have": [1, 2]}. The coach reads the text and
+// answers with the skills of the skill list it shows.
+//
+// The call reads nothing from the profile and saves nothing: the learner
+// picks which finds to add, and saving the profile is another call. The
+// text goes to the AI model only through this route, so only when the
+// learner asks for it.
+func (a *API) skillsFromText(w http.ResponseWriter, r *http.Request) error {
+	if _, err := userOf(r); err != nil {
+		return err
+	}
+	req, err := decode[skillsFromTextRequest](w, r)
+	if err != nil {
+		return err
+	}
+	if req.Text == nil {
+		return badRequestf("text is missing")
+	}
+	text := strings.TrimSpace(*req.Text)
+	switch n := utf8.RuneCountInString(text); {
+	case n < coach.MinTextLen:
+		return badRequestf("text has %d characters, and %d is the least", n, coach.MinTextLen)
+	case n > coach.MaxTextLen:
+		return badRequestf("text has %d characters, and %d is the most", n, coach.MaxTextLen)
+	}
+	if len(req.Have) > a.graph.Len() {
+		return badRequestf("have holds %d skills, and the skill list has %d", len(req.Have), a.graph.Len())
+	}
+
+	found := a.coach.SkillsFromText(r.Context(), text, req.Have)
+	return writeJSON(w, http.StatusOK, foundSkillsJSON{
+		Source:  found.Source,
+		Problem: toProblem(found.Problem),
+		Skills: mapSlice(found.Skills, func(f coach.FoundSkill) foundSkillJSON {
+			out := foundSkillJSON{Skill: toSkill(f.Skill), Quote: f.Quote}
+			if found.Source == coach.SourceAI {
+				out.Level, out.Years = &f.Level, &f.Years
+			}
+			return out
+		}),
+		AlreadyInList: found.AlreadyListed,
+	})
 }
 
 // failNext answers POST /api/debug/coach/fail-next. The next call to the AI

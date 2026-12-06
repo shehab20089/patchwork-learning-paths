@@ -25,6 +25,7 @@ The five core capabilities work end to end, on screen and over the API.
 - [x] Extension: every ready-made goal says how far it is from your skills (`internal/learning`)
 - [x] Extension: the path can be downloaded as a text file (`internal/export`)
 - [x] Extension: a check can hold a link to your work, as proof (`internal/learning`)
+- [x] Extension: the coach reads your background text and finds the skills in it (`internal/coach`)
 
 ## Run it locally
 
@@ -93,19 +94,23 @@ There are two pages, **My path** and **Profile**, plus a short setup on the firs
 - **Compare goals** (an extension): in Setup and on Profile, every ready-made goal says about how many hours it would still take, how many skills there are to learn, and how many of its skills you already have. The goal with the fewest hours of its kind is marked. The numbers follow the skills in the form while you change them, before anything is saved. Go counts them from the skills you listed. Checks you ticked on your path are not counted, and Profile says so.
 - **Download my path** (an extension): a link on My path, and a button on the finished path, saves the path as one Markdown file: the goal, the progress, the hours, the pace if you set one, and every module with its checks, ticked or not. Go writes the file, and the browser only saves it. A download that fails says so in place, and the same control tries again.
 - **Proof links** (an extension): every check can hold one web address, for example a repository, a running app or a certificate. It is your own note: a tick never depends on it, the server never opens it, and the coach never sees it. Go checks that it is a web address: `http` or `https`, at most 2048 characters, and no user name or password in it. The finished path lists the links under "Your proof", and the downloaded file has them too.
+- **Skills from your text** (an extension): in Setup and on Profile, the box for your background has the button "Find skills in my text". Write a few sentences there, or paste a CV or a cover letter of up to 2000 characters. The coach reads it and lists the skills of the skill list it shows, each with a guess of the level and the years, and with your own words that show it. You tick the ones that fit and add them. They become normal rows of your list, where you can change the level and the years. Nothing is sent while you type: only the press sends the text, and the screen says so before. When the AI cannot answer, the same place lists the skill names that stand in your text, says that they are not from AI, and offers a retry when one can help.
 - **Profile** (the path changes): change your skills or your goal and see what it does to your path before anything is saved: which modules are new, which leave, that finished ones stay, and about how many hours are then left. At the bottom, **Start over** forgets your skills, your goal, your path and your progress, after asking once. The setup then begins again.
 
 ## AI coach
 
-The coach asks Claude for three things the rules cannot give:
+The coach asks Claude for four things the rules cannot give:
 
 - **Explain a module** with the skills you already have: what carries over, what is different, and what to do first.
 - **Suggest one skill** to add to your path, with a reason that fits you.
 - **Find places to learn a module** (an extension): up to three pages from a web search, each with a reason that fits you. "Find other links" searches again and leaves out the pages you already got.
+- **Find skills in your text** (an extension): the skills of the skill list that your background text shows, also under another name ("Postgres", "K8s"), each with a guess of the level and the years.
 
 The rules decide what is possible. Claude only picks and explains. Every call to Claude has a time limit, and Go checks every answer: for example, a suggested skill must be one the rules offered. An answer that fails the checks gets one more attempt, and Claude is told what was wrong with the first.
 
 **A link is never made up.** Finding resources takes two steps. First Claude searches the web, at most twice, and Go keeps the pages the searches found: only `https` addresses, each one once. Then Claude picks among those pages by number and says why each fits. Claude never writes an address, so every link on screen is one a search returned. The search gets names of skills and the topics of the module from the catalog, and nothing the learner typed. When a step fails, the answer is three ready-made web searches for the skill instead (kind `search`), marked as not from AI.
+
+**A quote is never made up.** For "Find skills in your text", Claude gets your text and the names of the skill list, and nothing else of your profile. It answers per find with the number of a skill, one of three levels, a number of years and a quote. Go checks every find: the skill is in the list and there only once, the level and the years fit a profile, and the quote stands in your text. Go then shows your own words from that place, so no sentence of the model reaches the screen. One find that fails these checks fails the whole answer. Nothing is added by itself: you tick what fits. When Claude fails, the rules look for the skill names as whole words: "Java" is not found in "JavaScript", "AWS S3" is not also "AWS", and "ReactJS" is React.js. They cannot tell a level, so such a skill starts as Working with 1 year.
 
 **Other links.** "Find other links" sends the addresses of the links you already got for the module. Go leaves those pages out of what the new search found, so Claude cannot pick one again. The addresses are only compared in Go and never go into a prompt. When the search finds nothing new, or fails, the screen says so and keeps the links you have.
 
@@ -162,6 +167,7 @@ Everything is JSON, apart from the file that `/path/export` sends. `{user}` is a
 | `POST /api/users/{user}/path/modules/{skill}/explain` | the coach explains a module with the skills you have |
 | `POST /api/users/{user}/path/modules/{skill}/resources` | the coach finds pages on the web to learn a module from, or ready-made searches when the AI cannot; the optional body `{"exclude": ["https://go.dev/tour/"]}` lists links you already got, and the answer has no resources when the search finds nothing new |
 | `POST /api/users/{user}/coach/suggestion` | the coach suggests one skill to add; the optional body `{"exclude": [1, 2]}` lists skills you said no to |
+| `POST /api/users/{user}/coach/skills-from-text` | the coach finds the skills of the skill list in a text: `{"text": "...", "have": [1, 2]}`. The text has 20 to 2000 characters. `have` lists the skills already in your list: they are left out and counted in `alreadyInList`. Each of the `skills` has a `level` and `years` (the guess of the AI, `null` from the rules) and a `quote` from your text. Twelve at most, in the order of the text. It reads nothing from the saved profile and saves nothing |
 | `POST /api/debug/coach/fail-next` | only with `-demo`: makes the next AI call fail |
 
 To take a suggestion, add it as a module with `{"skillId": 97, "source": "coach"}`.
