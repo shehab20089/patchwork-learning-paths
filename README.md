@@ -77,6 +77,8 @@ go test ./...
 
 The tests need no key and no network: they talk to a stand-in for the Claude API. One of them (`TestRunWithoutAKey`) runs the whole program with no key and checks that the five core capabilities still answer.
 
+`gofmt`, `go vet ./...` and `staticcheck -checks=all ./...` (version 2026.2.2) report nothing.
+
 The screens have their own checks, run from `web/`: `npm test`, `npm run lint` and `npm run typecheck`.
 
 To work on the screens, start the Go server as above and run `npm run dev` in `web/`. Vite then serves the screens on <http://localhost:5173> with live reload and passes every `/api` call on to the Go server.
