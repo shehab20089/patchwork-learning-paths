@@ -1,4 +1,4 @@
-import type { PathModule, Skill } from "@/types/api";
+import type { CoachProblem, CoachSource, PathModule, Skill } from "@/types/api";
 
 // The shapes the Go API uses for a profile.
 
@@ -70,3 +70,26 @@ export type PathChange = {
 
 export type SaveProfileResponse = { profile: Profile; change: PathChange };
 export type PreviewProfileResponse = { change: PathChange };
+
+/** One skill the coach found in the learner's background text. */
+export type FoundSkill = {
+  skill: Skill;
+  /** The guess of the AI. Null in a basic answer: the rules cannot tell. */
+  level: Level | null;
+  years: number | null;
+  /** The learner's own words that show the skill. Empty in a basic answer. */
+  quote: string;
+};
+
+/** The body of the call that reads a text. `have` is the list on the screen, saved or not. */
+export type SkillsFromTextBody = { text: string; have: number[] };
+
+/** The skills of the skill list that a text shows. Go leaves out the ones in `have`. */
+export type SkillsFromText = {
+  source: CoachSource;
+  problem: CoachProblem | null;
+  /** In the order of the text, twelve at most. */
+  skills: FoundSkill[];
+  /** How many finds Go left out because they are in the list already. */
+  alreadyInList: number;
+};

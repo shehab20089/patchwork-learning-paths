@@ -1,11 +1,16 @@
 import { Sparkles } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import {
+  CoachBadge,
+  CoachCallFailed,
+  CoachProblemNote,
+  CoachWaiting,
+} from "@/components/CoachSource";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { useExplainModule } from "../hooks/useExplainModule";
-import { CoachBadge, CoachCallFailed, CoachProblemNote, CoachWaiting } from "./CoachSource";
 
 type CoachExplanationProps = {
   skillId: number;

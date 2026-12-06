@@ -28,6 +28,17 @@ export type PathModule = {
   waitsFor: Skill[];
 };
 
+/** Who made an answer of the coach: the AI model, or the rules in Go. */
+export type CoachSource = "ai" | "rules";
+
+/** Why an answer of the coach comes from the rules. */
+export type CoachProblem = {
+  code: "off" | "no_key" | "timeout" | "unavailable" | "bad_answer";
+  message: string;
+  /** False when the same call would fail the same way. Go decides this. */
+  canRetry: boolean;
+};
+
 /** The body of a failed call. */
 export type ApiErrorBody = {
   error: {

@@ -3,9 +3,8 @@ import { useTranslation } from "react-i18next";
 import { ThreadSpinner } from "@/components/ThreadSpinner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { CoachProblem } from "@/types/api";
 import { getErrorMessage } from "@/utils/getErrorMessage";
-
-import type { CoachProblem } from "../api/types";
 
 /** The label that says who answered: the AI model, or the rules in Go. */
 export function CoachBadge({

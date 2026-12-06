@@ -8,6 +8,8 @@ import type {
   Profile,
   ProfileBody,
   SaveProfileResponse,
+  SkillsFromText,
+  SkillsFromTextBody,
 } from "./types";
 
 export const profileApi = {
@@ -34,6 +36,18 @@ export const profileApi = {
   /** Makes Go forget the profile, the path and the progress of the learner. */
   startOver: async () => {
     await axiosInstance.delete(USER_URL);
+  },
+
+  /**
+   * Asks the coach which skills a text shows. This is the call that sends the
+   * text to the AI model. It saves nothing.
+   */
+  findSkillsInText: async (body: SkillsFromTextBody) => {
+    const { data } = await axiosInstance.post<SkillsFromText>(
+      `${USER_URL}/coach/skills-from-text`,
+      body,
+    );
+    return data;
   },
 
   getGoalTemplates: async () => {

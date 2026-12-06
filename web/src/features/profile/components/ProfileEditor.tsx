@@ -8,6 +8,7 @@ import type { Skill } from "@/types/api";
 
 import type { ProfileEditorState } from "../hooks/useProfileForm";
 import { useProfileStore } from "../stores/useProfileStore";
+import { NEW_SKILL } from "../validations/profileSchema";
 import { GoalSection } from "./GoalSection";
 import { SkillsSection } from "./SkillsSection";
 
@@ -39,7 +40,7 @@ export function ProfileEditor({ editor, layout, goalFooter, ticksNote }: Profile
     if (picker === "goal") {
       goalSkills.append({ skillId: skill.id, name: skill.name });
     } else {
-      skills.append({ skillId: skill.id, name: skill.name, level: "working", years: 1 });
+      skills.append({ skillId: skill.id, name: skill.name, ...NEW_SKILL });
     }
     closePicker();
   };
@@ -55,6 +56,7 @@ export function ProfileEditor({ editor, layout, goalFooter, ticksNote }: Profile
         <SkillsSection
           fields={skills.fields}
           onAdd={() => openPicker("known")}
+          onAddMany={(rows) => skills.append(rows, { shouldFocus: false })}
           onRemove={skills.remove}
         />
         <GoalSection

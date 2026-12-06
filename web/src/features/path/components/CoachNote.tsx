@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { CoachBadge, CoachProblemNote } from "@/components/CoachSource";
 import { QuiltBlock } from "@/components/QuiltBlock";
 import { ThreadSpinner } from "@/components/ThreadSpinner";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,6 @@ import { getErrorMessage } from "@/utils/getErrorMessage";
 import { useAddModule } from "../hooks/useAddModule";
 import { useCoachSuggestion } from "../hooks/useCoachSuggestion";
 import { usePathStore } from "../stores/usePathStore";
-import { CoachBadge, CoachProblemNote } from "./CoachSource";
 import { Pin } from "./QuiltMarks";
 
 /**

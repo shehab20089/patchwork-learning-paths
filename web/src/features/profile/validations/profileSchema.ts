@@ -8,6 +8,8 @@ export const GOAL_KINDS = ["role", "project", "stack"] as const;
 export const MAX_YEARS = 60;
 export const MAX_TITLE_LENGTH = 120;
 export const MAX_EXPERIENCE_LENGTH = 2000;
+/** How a skill starts when the learner adds it without a level or years. */
+export const NEW_SKILL = { level: "working", years: 1 } as const;
 
 /** A skill picked from the skill graph. The name is kept to show it. */
 const pickedSkillSchema = z.object({

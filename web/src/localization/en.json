@@ -430,6 +430,38 @@
       "addedHint": "Look for the “Coach pick” tag on your path."
     }
   },
+  "experience": {
+    "alsoCoach": "The coach also reads this text when you ask it to explain a module or to suggest a skill.",
+    "ask": "Find skills in my text",
+    "hint": "The coach reads your text and suggests skills from the skill list. Pressing this sends your text to an AI model. Nothing is sent while you type.",
+    "errors": {
+      "short": "Write a sentence or two about your background first."
+    },
+    "reading": "Coach is reading your text. This takes a few seconds…",
+    "added_one": "{{count}} skill added to your list above.",
+    "added_other": "{{count}} skills added to your list above.",
+    "addedHint": "Check the level and years there.",
+    "stale": "You changed your text after this answer.",
+    "again": "Find skills again",
+    "fromAi": "AI coach read your text",
+    "fromRules": "Skill names found in your text, not from AI",
+    "found_one": "{{count}} skill found. Pick it if it fits you.",
+    "found_other": "{{count}} skills found. Pick the ones that fit you.",
+    "foundMore_one": "{{count}} more skill found. Pick it if it fits you.",
+    "foundMore_other": "{{count}} more skills found. Pick the ones that fit you.",
+    "pickAll": "Pick all",
+    "clear": "Clear",
+    "guess": "Level and years are the coach’s guess from your words. Change them in your list.",
+    "rulesNote": "Level and years are not known here. They start at Working and 1 yr in your list. Change them there.",
+    "quote": "“{{text}}”",
+    "add_one": "Add {{count}} skill",
+    "add_other": "Add {{count}} skills",
+    "addNone": "Pick skills to add",
+    "notNow": "Not now",
+    "nothing": "No new skills found in your text.",
+    "nothingHint": "Name the languages, tools or kinds of work you have done, like “Python scripts” or “Docker at work”. You can also add skills yourself above.",
+    "allKnown": "Every skill found in your text is already in your list."
+  },
   "demo": {
     "label": "Demo only",
     "failNext": "Make the next AI call fail",

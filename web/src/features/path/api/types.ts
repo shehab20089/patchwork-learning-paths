@@ -1,4 +1,11 @@
-import type { ModuleSource, PathModule, Skill, Stage } from "@/types/api";
+import type {
+  CoachProblem,
+  CoachSource,
+  ModuleSource,
+  PathModule,
+  Skill,
+  Stage,
+} from "@/types/api";
 
 // The shapes the Go API uses for a path, its modules and the coach.
 
@@ -83,17 +90,6 @@ export type Outcome = {
 
 /** Who may add a module to a path that exists. */
 export type AddSource = Extract<ModuleSource, "added" | "coach">;
-
-/** "ai" when the model answered, "rules" when Go answered without it. */
-export type CoachSource = "ai" | "rules";
-
-/** Why an answer of the coach comes from the rules. */
-export type CoachProblem = {
-  code: "off" | "no_key" | "timeout" | "unavailable" | "bad_answer";
-  message: string;
-  /** False when the same call would fail the same way. Go decides this. */
-  canRetry: boolean;
-};
 
 export type Bridge = { from: Skill; note: string };
 

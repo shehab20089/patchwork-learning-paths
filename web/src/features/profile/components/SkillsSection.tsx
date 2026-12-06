@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Minus, Plus, X } from "lucide-react";
 import { Controller, useFormContext, type FieldArrayWithId } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -7,19 +8,34 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import type { Level } from "../api/types";
-import { LEVELS, MAX_YEARS, type ProfileFormValues } from "../validations/profileSchema";
+import { useExperienceCoach } from "../hooks/useExperienceCoach";
+import {
+  LEVELS,
+  MAX_YEARS,
+  type KnownSkillFormValues,
+  type ProfileFormValues,
+} from "../validations/profileSchema";
+import { ExperienceCoach } from "./ExperienceCoach";
 
 type SkillsSectionProps = {
   fields: FieldArrayWithId<ProfileFormValues, "skills">[];
   onAdd: () => void;
+  /** Adds the skills the coach found and the learner picked. */
+  onAddMany: (rows: KnownSkillFormValues[]) => void;
   onRemove: (index: number) => void;
 };
 
-/** The skills the learner already has, each with a level and years. */
-export function SkillsSection({ fields, onAdd, onRemove }: SkillsSectionProps) {
+/**
+ * The skills the learner already has, each with a level and years, and the
+ * box for their background. The coach can read that text and suggest skills.
+ */
+export function SkillsSection({ fields, onAdd, onAddMany, onRemove }: SkillsSectionProps) {
   const { t } = useTranslation();
   const { control, register, formState } = useFormContext<ProfileFormValues>();
   const experienceError = formState.errors.experience?.message;
+  const coach = useExperienceCoach({ haveIds: fields.map((field) => field.skillId), onAddMany });
+  const coachNoteId = useId();
+  const coachAlertId = useId();
 
   return (
     <section className="flex flex-col gap-[7px] rounded-[18px] border-2 border-dashed border-cream/20 bg-panel px-[18px] pt-[13px] pb-[14px]">
@@ -30,7 +46,10 @@ export function SkillsSection({ fields, onAdd, onRemove }: SkillsSectionProps) {
       {fields.map((field, index) => (
         <div
           key={field.id}
-          className="flex min-h-[42px] flex-wrap items-center gap-2.5 rounded-xl bg-cream/7 py-[3px] ps-2.5 pe-2"
+          className={cn(
+            "flex min-h-[42px] flex-wrap items-center gap-2.5 rounded-xl bg-cream/7 py-[3px] ps-2.5 pe-2",
+            coach.ringedIds.includes(field.skillId) && "ring-2 ring-gold",
+          )}
         >
           <QuiltBlock name={field.name} size={34} fabric="linen" />
           <span className="min-w-24 flex-1 text-[15px] leading-tight font-bold">{field.name}</span>
@@ -72,15 +91,22 @@ export function SkillsSection({ fields, onAdd, onRemove }: SkillsSectionProps) {
           {...register("experience")}
           rows={2}
           placeholder={t("profile.experiencePlaceholder")}
-          aria-invalid={experienceError ? true : undefined}
-          className="resize-y rounded-xl border-2 border-cream/25 bg-well px-3.5 py-2.5 text-[15px] text-cream placeholder:text-mist/60"
+          aria-invalid={experienceError || coach.alert ? true : undefined}
+          aria-describedby={cn(coachNoteId, coach.alert && coachAlertId)}
+          // As tall as its text, up to a point: a pasted cover letter stays readable.
+          className="field-sizing-content max-h-72 min-h-[68px] resize-y rounded-xl border-2 border-cream/25 bg-well px-3.5 py-2.5 text-[15px] text-cream placeholder:text-mist/60 aria-invalid:border-salmon"
         />
-        {experienceError && (
+        {/* The coach says the same under its button when it was asked. */}
+        {experienceError && !coach.alert && (
           <span role="alert" className="text-sm font-semibold text-salmon">
             {t(experienceError)}
           </span>
         )}
       </label>
+      <p id={coachNoteId} className="m-0 text-[13px] leading-[18px] text-mist">
+        {t("experience.alsoCoach")}
+      </p>
+      <ExperienceCoach coach={coach} alertId={coachAlertId} />
     </section>
   );
 }

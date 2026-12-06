@@ -1,12 +1,17 @@
 import { ExternalLink, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import {
+  CoachBadge,
+  CoachCallFailed,
+  CoachProblemNote,
+  CoachWaiting,
+} from "@/components/CoachSource";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { useFindResources } from "../hooks/useFindResources";
 import { CoachOtherLinks } from "./CoachOtherLinks";
-import { CoachBadge, CoachCallFailed, CoachProblemNote, CoachWaiting } from "./CoachSource";
 
 /**
  * The coach finds places on the web to learn a module from. With AI these

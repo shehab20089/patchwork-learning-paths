@@ -1,13 +1,13 @@
 import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { CoachProblemNote } from "@/components/CoachSource";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getErrorMessage } from "@/utils/getErrorMessage";
 
 import type { Resource } from "../api/types";
 import { useFindOtherResources } from "../hooks/useFindOtherResources";
-import { CoachProblemNote } from "./CoachSource";
 
 /**
  * Lets the learner ask for other links than the ones the AI coach found. The
