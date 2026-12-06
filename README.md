@@ -53,6 +53,22 @@ go run ./cmd/server
 
 Open <http://localhost:8080>. The first visit starts the setup: your skills, your goal, then your path.
 
+**To get AI answers** (optional), give the server a Claude key before you start it. In the terminal that starts the server, on Windows (PowerShell):
+
+```
+$env:ANTHROPIC_API_KEY = "your-key"
+go run ./cmd/server
+```
+
+On macOS or Linux:
+
+```
+export ANTHROPIC_API_KEY="your-key"
+go run ./cmd/server
+```
+
+Or run `ant auth login` once and start the server as before. Either way the key is never written to this repo, the database or the log. Without a key everything still works, and the coach then answers with rules and says so. More under [AI coach](#ai-coach).
+
 The server keeps its data in the file `patchwork.db`, which it creates on the first start. Delete that file to start again from an empty profile. Stop the server with Ctrl+C.
 
 **Without Node** the API still works: `go run ./cmd/server` alone is enough, and the start page then says that the screens are not built. To check the API, open <http://localhost:8080/api/health> or <http://localhost:8080/api/goal-templates>.
