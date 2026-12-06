@@ -86,7 +86,7 @@ func TestProofLinks(t *testing.T) {
 	}
 
 	// What Go refuses, and why. A screen explains the reasons it knows.
-	long := "https://example.com/" + strings.Repeat("a", learning.MaxLinkLength)
+	long := "https://example.com/" + strings.Repeat("a", learning.MaxLinkLen)
 	for _, tt := range []struct{ name, body, code, reason string }{
 		{"an empty link", `{"url": ""}`, "bad_link", "empty"},
 		{"only spaces", `{"url": "   "}`, "bad_link", "empty"},

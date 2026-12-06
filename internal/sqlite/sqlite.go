@@ -167,18 +167,17 @@ func read(ctx context.Context, tx *sql.Tx, user string) (learning.Learner, error
 
 	// The rules need the ticks and the links of a module in rising order of
 	// the checks.
-	type mark struct {
-		skill skillgraph.ID
-		check int
-		url   string // of a link
-	}
 	at := make(map[skillgraph.ID]int, len(l.Path.Modules))
 	for i, m := range l.Path.Modules {
 		at[m.Skill] = i
 	}
 
+	type tick struct {
+		skill skillgraph.ID
+		check int
+	}
 	ticks, err := query(ctx, tx,
-		func(rows *sql.Rows) (t mark, err error) {
+		func(rows *sql.Rows) (t tick, err error) {
 			return t, rows.Scan(&t.skill, &t.check)
 		},
 		`SELECT skill_id, check_no FROM ticks WHERE learner_id = ? ORDER BY skill_id, check_no`, user)
@@ -190,9 +189,13 @@ func read(ctx context.Context, tx *sql.Tx, user string) (learning.Learner, error
 		m.Ticked = append(m.Ticked, t.check)
 	}
 
+	type link struct {
+		skill skillgraph.ID
+		learning.Link
+	}
 	links, err := query(ctx, tx,
-		func(rows *sql.Rows) (k mark, err error) {
-			return k, rows.Scan(&k.skill, &k.check, &k.url)
+		func(rows *sql.Rows) (k link, err error) {
+			return k, rows.Scan(&k.skill, &k.Check, &k.URL)
 		},
 		`SELECT skill_id, check_no, url FROM links WHERE learner_id = ? ORDER BY skill_id, check_no`, user)
 	if err != nil {
@@ -200,7 +203,7 @@ func read(ctx context.Context, tx *sql.Tx, user string) (learning.Learner, error
 	}
 	for _, k := range links {
 		m := &l.Path.Modules[at[k.skill]]
-		m.Links = append(m.Links, learning.Link{Check: k.check, URL: k.url})
+		m.Links = append(m.Links, k.Link)
 	}
 	return l, nil
 }

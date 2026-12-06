@@ -111,7 +111,7 @@ func (s *Service) Path(ctx context.Context, user string) (PathView, error) {
 	if err != nil {
 		return PathView{}, err
 	}
-	return s.view(l), nil
+	return s.planner.viewOf(l), nil
 }
 
 // Report returns the user's whole path with every check, for writing it out.
@@ -213,17 +213,10 @@ func (s *Service) changePath(ctx context.Context, user string, change func(*Lear
 		if err := change(l); err != nil {
 			return err
 		}
-		view = s.view(*l)
+		view = s.planner.viewOf(*l)
 		return nil
 	})
 	return view, err
-}
-
-// view works out the path of a learner for showing it, with their pace.
-func (s *Service) view(l Learner) PathView {
-	view := s.planner.View(l.Path)
-	view.HoursPerWeek = l.HoursPerWeek
-	return view
 }
 
 // changeModule saves one change to a module and returns the module.

@@ -140,7 +140,7 @@ func (c *Coach) SkillsFromText(ctx context.Context, text string, have []skillgra
 			if find.Years < 0 || find.Years > learning.MaxYears {
 				return fmt.Errorf("the years of skill %d are not between 0 and %d", find.SkillID, learning.MaxYears)
 			}
-			if _, _, err := folded.find(find.Quote); err != nil {
+			if _, _, err := folded.locate(find.Quote); err != nil {
 				return fmt.Errorf("the quote of skill %d %w", find.SkillID, err)
 			}
 		}
@@ -160,7 +160,7 @@ func (c *Coach) SkillsFromText(ctx context.Context, text string, have []skillgra
 	finds := make([]placed, 0, len(answer.Skills))
 	for _, find := range answer.Skills {
 		skill, _ := c.graph.Skill(find.SkillID)
-		start, end, _ := folded.find(find.Quote) // the check passed, so it is there
+		start, end, _ := folded.locate(find.Quote) // the check passed, so it is there
 		finds = append(finds, placed{
 			FoundSkill: FoundSkill{Skill: skill, Level: find.Level, Years: find.Years, Quote: shorten(text[start:end])},
 			at:         start,
@@ -344,10 +344,10 @@ var (
 	errQuoteMissing = errors.New("is not in the learner's text letter for letter")
 )
 
-// find says where a quote of the model stands in the text: start and end
+// locate says where a quote of the model stands in the text: start and end
 // are places in the text as it was written. Case, line breaks and the kind
 // of quote marks do not count.
-func (t foldedText) find(quote string) (start, end int, err error) {
+func (t foldedText) locate(quote string) (start, end int, err error) {
 	q := strings.TrimSpace(fold(quote).folded)
 	switch n := utf8.RuneCountInString(q); {
 	case n < minQuote:

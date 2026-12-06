@@ -94,8 +94,8 @@ type resourceJSON struct {
 
 // Limits for the addresses in the body of the resources route.
 const (
-	maxShownLinks = 30   // three links a search, so ten searches for one module
-	maxLinkLength = 2048 // bytes
+	maxShownLinks   = 30   // three links a search, so ten searches for one module
+	maxShownLinkLen = 2048 // bytes
 )
 
 type resourcesRequest struct {
@@ -126,8 +126,8 @@ func (a *API) findResources(w http.ResponseWriter, r *http.Request) error {
 		return badRequestf("exclude holds %d addresses, and %d is the most", len(req.Exclude), maxShownLinks)
 	}
 	for i, link := range req.Exclude {
-		if len(link) > maxLinkLength {
-			return badRequestf("address %d in exclude is longer than %d bytes", i+1, maxLinkLength)
+		if len(link) > maxShownLinkLen {
+			return badRequestf("address %d in exclude is longer than %d bytes", i+1, maxShownLinkLen)
 		}
 	}
 	profile, err := a.service.Profile(r.Context(), user)

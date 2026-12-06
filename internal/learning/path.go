@@ -131,7 +131,7 @@ type PathView struct {
 	HoursTotal int
 	HoursLeft  int
 	// HoursPerWeek is the pace of the learner, or 0. A Path does not know
-	// it, so View leaves it at 0 and the Service fills it in. See Pace.
+	// it, so View leaves it at 0 and viewOf fills it in. See Pace.
 	HoursPerWeek int
 	// Proof lists the checks that have a link, in path order.
 	Proof []Proof
@@ -236,6 +236,7 @@ func (pl *Planner) Module(p Path, id skillgraph.ID) (ModuleDetail, error) {
 	for _, mv := range pl.View(p).Modules {
 		if mv.Skill.ID == id {
 			view = mv
+			break
 		}
 	}
 	return detailOf(m, content, view), nil

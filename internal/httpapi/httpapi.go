@@ -53,7 +53,6 @@ func New(cfg Config) *API {
 		now = time.Now
 	}
 	return &API{
-		now:        now,
 		graph:      cfg.Graph,
 		catalog:    cfg.Catalog,
 		service:    cfg.Service,
@@ -61,6 +60,7 @@ func New(cfg Config) *API {
 		log:        cfg.Log,
 		failSwitch: cfg.FailSwitch,
 		stages:     stages,
+		now:        now,
 	}
 }
 

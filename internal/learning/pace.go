@@ -15,6 +15,14 @@ func (l *Learner) SetPace(hoursPerWeek int) error {
 	return nil
 }
 
+// viewOf works out the path of a learner for showing it, as View does, and
+// adds their pace.
+func (pl *Planner) viewOf(l Learner) PathView {
+	view := pl.View(l.Path)
+	view.HoursPerWeek = l.HoursPerWeek
+	return view
+}
+
 // Pace says how long the rest of a path takes for a learner who studies the
 // same number of hours every week.
 type Pace struct {

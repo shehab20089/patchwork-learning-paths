@@ -12,8 +12,8 @@ import (
 	"github.com/shehab20089/patchwork-learning-paths/internal/skillgraph"
 )
 
-// MaxLinkLength is the most characters a link can have.
-const MaxLinkLength = 2048
+// MaxLinkLen is the most characters a link can have.
+const MaxLinkLen = 2048
 
 // Link is a web address the learner put on one check, to show the work the
 // check asks for: a repository, a running app, a certificate.
@@ -32,7 +32,7 @@ type LinkReason string
 const (
 	LinkEmpty   LinkReason = "empty"    // nothing but spaces
 	LinkNotWeb  LinkReason = "not_web"  // it does not start with http:// or https://
-	LinkTooLong LinkReason = "too_long" // more than MaxLinkLength characters
+	LinkTooLong LinkReason = "too_long" // more than MaxLinkLen characters
 	// LinkRefused is any other problem, such as a space in the address. A
 	// screen has one sentence for all of them.
 	LinkRefused LinkReason = ""
@@ -54,7 +54,7 @@ func (e *LinkError) Unwrap() error { return ErrInvalid }
 // without the spaces around it. The error is a *LinkError.
 //
 // A link is a web address: it starts with http:// or https://, is at most
-// MaxLinkLength characters long and names a host with a dot in it, such as
+// MaxLinkLen characters long and names a host with a dot in it, such as
 // example.com. It holds no space, and no user name or password: the link is
 // saved and shown as it is, and a password must not end up there.
 func CheckLink(raw string) (string, error) {
@@ -66,10 +66,10 @@ func CheckLink(raw string) (string, error) {
 	if scheme = strings.ToLower(scheme); !found || (scheme != "http" && scheme != "https") {
 		return "", &LinkError{Reason: LinkNotWeb, detail: "the link does not start with http:// or https://"}
 	}
-	if utf8.RuneCountInString(link) > MaxLinkLength {
+	if utf8.RuneCountInString(link) > MaxLinkLen {
 		return "", &LinkError{
 			Reason: LinkTooLong,
-			detail: fmt.Sprintf("the link is longer than %d characters", MaxLinkLength),
+			detail: fmt.Sprintf("the link is longer than %d characters", MaxLinkLen),
 		}
 	}
 

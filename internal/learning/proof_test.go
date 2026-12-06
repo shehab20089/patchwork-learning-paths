@@ -12,8 +12,8 @@ import (
 )
 
 func TestCheckLink(t *testing.T) {
-	long := "https://example.com/" + strings.Repeat("a", learning.MaxLinkLength)
-	longest := long[:learning.MaxLinkLength]
+	long := "https://example.com/" + strings.Repeat("a", learning.MaxLinkLen)
+	longest := long[:learning.MaxLinkLen]
 
 	accepted := []struct{ name, link, want string }{
 		{"a repository", "https://github.com/you/file-tool", "https://github.com/you/file-tool"},
@@ -47,7 +47,7 @@ func TestCheckLink(t *testing.T) {
 		{"mail", "mailto:you@example.com", learning.LinkNotWeb},
 		{"another scheme", "ftp://example.com/file", learning.LinkNotWeb},
 		{"a scheme without slashes", "https:example.com", learning.LinkNotWeb},
-		{"one character too long", long[:learning.MaxLinkLength+1], learning.LinkTooLong},
+		{"one character too long", long[:learning.MaxLinkLen+1], learning.LinkTooLong},
 		{"a space inside", "https://example.com/my work", learning.LinkRefused},
 		{"a line break inside", "https://example.com/\nmore", learning.LinkRefused},
 		{"a password", "https://you:secret@example.com/", learning.LinkRefused},

@@ -26,11 +26,10 @@ type StageReport struct {
 // Report puts together the goal, the path and every module with its checks.
 // It fails with ErrNoPath for a learner without modules.
 func (pl *Planner) Report(l Learner) (Report, error) {
-	view := pl.View(l.Path)
+	view := pl.viewOf(l)
 	if len(view.Modules) == 0 {
 		return Report{}, ErrNoPath
 	}
-	view.HoursPerWeek = l.HoursPerWeek
 
 	names := make(map[int]string)
 	for _, stage := range pl.catalog.Stages() {
